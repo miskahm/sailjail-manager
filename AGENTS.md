@@ -27,3 +27,7 @@ Run `./tests/run.sh` for Qt 5 backend and Qt 6 GUI coverage. Launch `./build6/sa
 - [Upstream SailJail README](https://github.com/sailfishos/sailjail/blob/master/README.md)
 - [Future of SailJail, post 12](https://forum.sailfishos.org/t/future-of-sailjail/38445/12)
 - [Understanding SailJail flow, post 30](https://forum.sailfishos.org/t/understanding-sailjail-flow/31022/30)
+
+## Visual QA
+
+Run `./qa/run.sh` after UI changes and review the private captures in the printed build-qa directory. Keep those images out of Git. The direct QA process runs as defaultuser. Run `./qa/launcher.sh` separately with the installed app closed to check the packaged sandbox. See [device observations](docs/jolla2.md) for what each test establishes.
