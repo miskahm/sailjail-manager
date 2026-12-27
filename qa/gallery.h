@@ -15,7 +15,7 @@ struct Gallery {
           {"Audio","Location","RemovableMedia","Pictures","Videos"},
           {"Audio","Location","RemovableMedia","Pictures","Videos"}}},
         {"calendar", {"Calendar", "icon-launcher-calendar", {"Calendar","Internet","Contacts"}, {"Calendar","Internet"}}},
-        {"camera", {"Camera", "icon-launcher-camera", {"Camera","Location","Pictures","Videos","Microphone","Audio"}, {"Camera","Pictures","Videos","Microphone","Audio"}}},
+        {"CameraApp", {"Camera", "icon-launcher-camera", {"Camera","Location","Pictures","Videos","Microphone","Audio"}, {"Camera","Pictures","Videos","Microphone","Audio"}}},
         {"clock", {"Clock", "icon-launcher-clock", {"Audio"}, {"Audio"}}},
         {"contacts", {"Contacts", "icon-launcher-people", {"Contacts","Phone","Messages"}, {"Contacts","Phone"}}},
         {"mail", {"Email", "icon-launcher-email", {"Email","Contacts","Documents","Internet"}, {"Email","Contacts","Internet"}}},

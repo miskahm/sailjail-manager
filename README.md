@@ -4,11 +4,13 @@ See which Sailfish OS apps have access to your location, microphone, photos and 
 
 **[Download the latest aarch64 RPM](https://github.com/miskahm/sailjail-manager/releases/latest)** and open it on your phone to install. Tested on Sailfish OS 5.2.0.23.
 
-| Apps | Permissions | High risk | Review changes |
-| :-: | :-: | :-: | :-: |
-| <img src="screenshots/apps.png" width="220" alt="Apps tab with launcher icons, grant counts and risk indicators"> | <img src="screenshots/permissions.png" width="220" alt="Permissions sorted by number of requesting apps"> | <img src="screenshots/risk.png" width="220" alt="Sensitive grants grouped by permission"> | <img src="screenshots/review.png" width="220" alt="Advanced Camera with Location staged for revocation"> |
+| Apps | Permissions | High risk |
+| :-: | :-: | :-: |
+| <img src="screenshots/apps.png" width="270" alt="Apps with launcher icons, grant counts and risk indicators"> | <img src="screenshots/permissions.png" width="270" alt="Permissions sorted by number of requesting apps"> | <img src="screenshots/risk.png" width="270" alt="Sensitive grants grouped by permission"> |
+| **Activity history** | **Last observed** | **Review changes** |
+| <img src="screenshots/activity.png" width="270" alt="Monitoring controls and recent activity"> | <img src="screenshots/observations.png" width="270" alt="Camera app permissions with active preview and last observed times"> | <img src="screenshots/review.png" width="270" alt="Advanced Camera with Location staged for revocation"> |
 
-*Native Silica UI on Sailfish OS 5.2, shown with sample grants.*
+*Captured on Sailfish OS 5.2 with sample grants and activity. Monitoring is available on the main branch and is not included in the 0.1.0 releases.*
 
 ## Change a permission
 

@@ -210,6 +210,14 @@ struct Walk {
         capture("gallery-undo");
         tap("remorse");
         check(!manager.state().value("dirty").toBool(), "Cancel preview");
+        tap("back");
+        tap("history");
+        tap("monitor");
+        tap("extended");
+        capture("gallery-activity");
+        tap("back");
+        tap("row-CameraApp");
+        capture("gallery-observations");
     }
 
     void run(bool demo)
