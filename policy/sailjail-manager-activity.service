@@ -1,0 +1,13 @@
+[Unit]
+Description=SailJail Manager activity history
+After=pre-user-session.target dbus.socket pulseaudio.service
+ConditionPathExists=%h/.local/share/org.sailjailmanager/Manager/activity/settings.json
+
+[Service]
+Type=dbus
+BusName=org.sailjailmanager.Activity
+Environment=LC_ALL=C
+ExecStart=/usr/libexec/sailjail-manager-activity
+UMask=0077
+Restart=on-failure
+RestartSec=10

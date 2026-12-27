@@ -1,6 +1,8 @@
 <RCC>
     <qresource prefix="/">
         <file>qml/Catalog.js</file>
+        <file>qml/Activity.js</file>
+        <file>qml/ActivityPage.qml</file>
         <file>qml/CoverSummary.qml</file>
         <file>qml/Phone.qml</file>
         <file>qml/BrowsePage.qml</file>

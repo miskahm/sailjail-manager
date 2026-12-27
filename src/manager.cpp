@@ -54,6 +54,7 @@ static QVariantMap readApp(const Call &call, QString id, bool summary = false)
     auto info = call("GetAppInfo", {id}).toMap();
     QString mode = info.value("Mode").toString();
     QVariantMap result{{"id", id}, {"mode", mode}, {"name", info.value("Name", id)}};
+    result["binary"] = QFileInfo(info.value("Exec").toString().section(' ',0,0)).fileName();
     const auto icon = info.value("Icon").toString();
     if (QRegularExpression("^[a-zA-Z0-9._-]+$").match(icon).hasMatch()) {
         result["icon"] = "image://theme/" + icon;

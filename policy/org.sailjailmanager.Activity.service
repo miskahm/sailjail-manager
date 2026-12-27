@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.sailjailmanager.Activity
+Exec=/usr/libexec/sailjail-manager-activity
+SystemdService=sailjail-manager-activity.service

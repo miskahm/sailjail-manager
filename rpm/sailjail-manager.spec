@@ -1,7 +1,7 @@
 Name: sailjail-manager
 Summary: Review SailJail permissions on Sailfish OS
-Version: 0.1.0
-Release: 9
+Version: 0.2.0
+Release: 1
 License: Proprietary
 Source0: %{name}-%{version}.tar.bz2
 BuildRequires: cmake
@@ -12,6 +12,8 @@ BuildRequires: pkgconfig(Qt5Quick)
 BuildRequires: pkgconfig(Qt5Concurrent)
 Requires: sailfishsilica-qt5
 Requires: polkit
+Requires: pulseaudio
+Requires: dbus
 
 %description
 Inspect per-user SailJail grants and review changes before applying them.
@@ -25,8 +27,14 @@ make %{?_smp_mflags}
 
 %install
 %cmake_install
+mkdir -p %{buildroot}/usr/lib/systemd/user/user-session.target.wants
+ln -s ../%{name}-activity.service %{buildroot}/usr/lib/systemd/user/user-session.target.wants/
 
 %files
+/usr/libexec/%{name}-activity
+/usr/lib/systemd/user/%{name}-activity.service
+/usr/lib/systemd/user/user-session.target.wants/%{name}-activity.service
+%{_datadir}/dbus-1/services/org.sailjailmanager.Activity.service
 %{_bindir}/%{name}
 /usr/libexec/sailjail-manager-editor
 %{_datadir}/dbus-1/system-services/org.sailjailmanager.Editor.service
@@ -37,6 +45,9 @@ make %{?_smp_mflags}
 %{_sysconfdir}/sailjail/permissions/%{name}.profile
 
 %changelog
+* Sun Dec 27 2026 SailJail Manager contributors - 0.2.0-1
+- Add opt-in stream and location request history with a live cover.
+
 * Sun Dec 27 2026 SailJail Manager contributors - 0.1.0-9
 - Offer native Silica undo before requesting permission changes.
 

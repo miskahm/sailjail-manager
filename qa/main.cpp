@@ -1,3 +1,4 @@
+#include "activity.h"
 #include "manager.h"
 #include "gallery.h"
 #include "../tests/fixture.h"
@@ -123,7 +124,7 @@ struct Walk {
         ++shots;
     }
 
-    void cover()
+    void cover(int expected = 2)
     {
         QQmlComponent component(view.engine(), QUrl::fromLocalFile(
             QDir::current().absoluteFilePath("qml/CoverSummary.qml")));
@@ -135,9 +136,9 @@ struct Walk {
         wait(150);
         labels = 0;
         inspect(item);
-        check(labels == 2, "Cover text");
+        check(labels == expected, "Cover text");
         for (auto line : item->childItems().first()->childItems())
-            check(item->boundingRect().contains(line->mapRectToItem(item, line->boundingRect())),
+            check(!line->isVisible() || item->boundingRect().contains(line->mapRectToItem(item, line->boundingRect())),
                   "Cover overflow");
         qInfo() << "QA COVER labels" << labels;
     }
@@ -176,6 +177,13 @@ struct Walk {
     {
         ready();
         if (demo) {
+            tap("history");
+            tap("monitor");
+            capture("activity");
+            cover(3);
+            tap("showCover");
+            cover();
+            tap("back");
             get("search")->setProperty("text", "zzz");
             ready();
             check(!find(root, "row-CameraApp"), "Empty search");
@@ -262,8 +270,10 @@ int main(int argc, char **argv)
     Call backend = demo ? fixture.backend() : readOnly;
     if (preview) backend = [&samples](QString m, QVariantList a) { return samples.call(m,a); };
     Manager manager(backend, demo || preview);
+    Activity activity(true);
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->rootContext()->setContextProperty("manager", &manager);
+    view->rootContext()->setContextProperty("activity", &activity);
     view->setSource(QUrl::fromLocalFile(QDir::current().absoluteFilePath("qml/Phone.qml")));
     if (view->status() == QQuickView::Error) return 2;
     // Wayland normally composites the ambience in another window.

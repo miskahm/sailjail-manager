@@ -1,3 +1,4 @@
+#include "activity.h"
 #include "manager.h"
 #include <QGuiApplication>
 #include <QQmlContext>
@@ -14,12 +15,14 @@ int main(int argc, char **argv)
 #ifdef PHONE
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
     Manager manager(systemCall, true);
+    Activity activity;
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     const QString file = "Phone";
 #else
     QScopedPointer<QGuiApplication> app(new QGuiApplication(argc, argv));
     Fixture fixture;
     Manager manager(fixture.backend(), true);
+    Activity activity(true);
     QScopedPointer<QQuickView> view(new QQuickView);
     view->setTitle("SailJail Manager · Demo");
     view->resize(390, 780);
@@ -27,6 +30,7 @@ int main(int argc, char **argv)
     const QString file = "Main";
 #endif
     view->rootContext()->setContextProperty("manager", &manager);
+    view->rootContext()->setContextProperty("activity", &activity);
     view->setSource(QUrl("qrc:/qml/" + file + ".qml"));
     if (view->status() == QQuickView::Error) return 1;
 #ifdef PHONE

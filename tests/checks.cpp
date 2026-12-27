@@ -1,3 +1,4 @@
+#include "activity.h"
 #include "fixture.h"
 #include <QtTest>
 #ifdef GUI_TEST
@@ -13,6 +14,47 @@
 class Checks : public QObject {
     Q_OBJECT
 private slots:
+    void activitySignals()
+    {
+        QVariantMap stream{{"corked", false}, {"source", 4}};
+        QVariantMap hardware{{"index", 4}, {"properties", QVariantMap{{"device.class","sound"}}}};
+        QCOMPARE(History::streamKind(false, stream, {}), QString("Audio"));
+        QCOMPARE(History::streamKind(true, stream, {hardware}), QString("Microphone"));
+        QVERIFY(History::streamKind(true, stream, {}).isEmpty());
+        hardware["monitor_source"] = "output";
+        QVERIFY(History::streamKind(true, stream, {hardware}).isEmpty());
+        stream["corked"] = true;
+        QVERIFY(History::streamKind(false, stream, {}).isEmpty());
+        stream["corked"] = false;
+        stream["mute"] = true;
+        QVERIFY(History::streamKind(false, stream, {}).isEmpty());
+        QByteArray call = "mc\t1.2\t5\t:1.55\torg.freedesktop.Geoclue.Master\t/client\torg.freedesktop.Geoclue.";
+        QCOMPARE(History::locationSender(call+"MasterClient\tPositionStart\n"), QString(":1.55"));
+        QCOMPARE(History::locationSender(call+"Position\tGetPosition"), QString(":1.55"));
+        QVERIFY(History::locationSender(call+"Master\tCreate").isEmpty());
+        QVERIFY(History::locationSender("#header").isEmpty());
+    }
+    void activityHistory()
+    {
+        const qint64 day = 86400000;
+        QVariantList rows{QVariantMap{{"start", 39*day+1}}, QVariantMap{{"start",10*day},{"end",35*day}},
+                          QVariantMap{{"start",30*day}}, QVariantMap{{"start",10*day}}};
+        QCOMPARE(History::prune(rows,40*day,1,0).size(),1);
+        QCOMPARE(History::prune(rows,40*day,7,0).size(),2);
+        QCOMPARE(History::prune(rows,40*day,30,0).size(),3);
+        QVERIFY(History::prune(rows,40*day,30,40*day).isEmpty());
+        Activity demo(true);
+        QVERIFY(!demo.state()["enabled"].toBool());
+        demo.enable(true);
+        QVERIFY(demo.state()["running"].toBool());
+        QCOMPARE(demo.state()["rows"].toList().size(),3);
+        demo.showCover(false);
+        QVERIFY(!demo.state()["cover"].toBool());
+        demo.clear();
+        QVERIFY(demo.state()["rows"].toList().isEmpty());
+        demo.enable(false);
+        QVERIFY(!demo.state()["running"].toBool());
+    }
     void editorValidation()
     {
         const QStringList requested{"Camera", "Location"};

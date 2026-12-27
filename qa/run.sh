@@ -28,7 +28,7 @@ REMOTE
     if grep -Eq 'ReferenceError:|TypeError:|Binding loop|Cannot assign' "$out/$mode.log"; then status=1; fi
 done
 "${phone[@]}" "runuser -u defaultuser -- sh -c 'cd $dir && tar cf - *.png'" | tar xf - -C "$out"
-for name in gallery-apps gallery-review gallery-undo gallery-permissions gallery-risk apps permissions sort granted risk search matches detail empty compatibility unsandboxed draft saved; do
+for name in activity gallery-apps gallery-review gallery-undo gallery-permissions gallery-risk apps permissions sort granted risk search matches detail empty compatibility unsandboxed draft saved; do
     if [[ ! -s "$out/$name.png" ]]; then echo "Missing $name.png" >&2; status=1; fi
 done
 exit "$status"

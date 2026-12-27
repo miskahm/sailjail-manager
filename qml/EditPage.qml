@@ -1,6 +1,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "Catalog.js" as Catalog
+import "Activity.js" as Events
 
 Page {
     id: page
@@ -86,7 +87,8 @@ Page {
                         var reason = Catalog.reason(modelData)
                         var state = checked !== granted ? (checked ? "Grant on apply" : "Revoke on apply")
                                                        : checked ? "Granted" : "Not granted"
-                        return state + (reason ? " · " + reason : "")
+                        var note = Events.last(activity.state, manager.state.catalog, page.appId, modelData)
+                        return state + (reason ? " · " + reason : "") + (note ? "\n" + note : "")
                     }
                     onClicked: manager.toggle(modelData)
                 }

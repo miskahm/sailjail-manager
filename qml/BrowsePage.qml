@@ -37,6 +37,7 @@ Page {
         anchors.fill: parent
         model: page.catalog.rows
         PullDownMenu {
+            MenuItem { text: "Activity history"; onClicked: pageStack.push(Qt.resolvedUrl("ActivityPage.qml")) }
             MenuItem {
                 text: "Refresh"
                 enabled: !page.stateData.busy
@@ -56,6 +57,14 @@ Page {
             }
             width: list.width
             PageHeader {
+                id: heading
+                IconButton {
+                    parent: heading.extraContent
+                    objectName: "history"
+                    anchors.verticalCenter: parent.verticalCenter
+                    icon.source: "image://theme/icon-m-time"
+                    onClicked: pageStack.push(Qt.resolvedUrl("ActivityPage.qml"))
+                }
                 title: page.filter || "SailJail Manager"
                 description: page.filter ? Catalog.reason(page.filter) : ""
             }
