@@ -109,6 +109,8 @@ void Manager::run(QString id, bool save)
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher] {
         data = watcher->result();
         watcher->deleteLater();
+        if (data.contains("error")) qWarning() << data.value("error").toString();
+        else if (!data.contains("id")) qInfo() << "SailJail applications loaded" << data.value("apps").toStringList().size();
         emit changed();
     });
     const auto previous = data;
