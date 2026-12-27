@@ -142,6 +142,16 @@ struct Walk {
         qInfo() << "QA COVER labels" << labels;
     }
 
+    void waitForApply()
+    {
+        tap("apply");
+        check(get("remorse")->property("active").toBool(), "Undo countdown");
+        for (int i = 0; i < 80 && manager.state().value("dirty").toBool(); ++i)
+            wait(100);
+        ready();
+        check(!manager.state().value("dirty").toBool(), "Countdown finished");
+    }
+
     void gallery()
     {
         ready();
@@ -156,8 +166,10 @@ struct Walk {
         tap("row-Location");
         check(manager.state().value("dirty").toBool(), "Gallery draft");
         capture("gallery-review");
-        tap("discard");
-        check(!manager.state().value("dirty").toBool(), "Discard draft");
+        tap("apply");
+        capture("gallery-undo");
+        tap("remorse");
+        check(!manager.state().value("dirty").toBool(), "Cancel preview");
     }
 
     void run(bool demo)
@@ -184,10 +196,18 @@ struct Walk {
             check(manager.state().value("dirty").toBool(), "Draft");
             capture("draft");
             tap("apply");
+            check(!get("row-Location")->isEnabled(), "Draft locked during countdown");
+            tap("remorse");
+            wait(4300);
+            check(!manager.state().value("dirty").toBool() &&
+                  !manager.state().value("granted").toStringList().contains("Location"),
+                  "Cancel before authorization");
+            tap("row-Location");
+            waitForApply();
             check(manager.state().contains("undo"), "Save");
             capture("saved");
             tap("undo");
-            tap("apply");
+            waitForApply();
             check(!manager.state().value("granted").toStringList().contains("Location"), "Restore");
             cover();
             return;
@@ -252,6 +272,7 @@ int main(int argc, char **argv)
     Walk walk{*view, manager};
     try { if (preview) walk.gallery(); else walk.run(demo); }
     catch (const QString &e) { walk.check(false, e); }
+    if (demo) walk.check(fixture.writes == 2, "Only save and restore may write");
     QThreadPool::globalInstance()->waitForDone();
     qInfo() << "QA SUMMARY shots" << walk.shots << "failures" << walk.failures;
     return walk.failures ? 1 : 0;

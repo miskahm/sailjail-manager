@@ -118,7 +118,7 @@ void Manager::discard()
 void Manager::undo()
 {
     if (data.value("busy").toBool() || !data.contains("undo")) return;
-    data["draft"] = data.take("undo");
+    data["draft"] = data.value("undo");
     data["dirty"] = true;
     data.remove("message");
     emit changed();

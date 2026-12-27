@@ -18,7 +18,24 @@ Page {
     backNavigation: !s.busy && !s.dirty
     function goBack() { pageStack.pop() }
 
+    // Silica also triggers remorse actions on page teardown. Defer the
+    // request to this page's event loop so a closing page cannot submit it.
+    RemorsePopup {
+        id: remorse
+        objectName: "remorse"
+        onCanceled: manager.discard()
+    }
+    Timer {
+        id: submit
+        interval: 0
+        onTriggered: {
+            if (page.status === PageStatus.Active && page.s.dirty)
+                manager.apply()
+        }
+    }
+
     SilicaFlickable {
+        enabled: !remorse.active && !submit.running
         anchors.fill: parent
         contentHeight: content.height
         PullDownMenu {
@@ -81,7 +98,9 @@ Page {
                 anchors.horizontalCenter: parent.horizontalCenter
                 enabled: !page.s.busy
                 text: "Apply changes"
-                onClicked: manager.apply()
+                onClicked: remorse.execute("Changing permissions", function() {
+                    submit.start()
+                })
             }
             BackgroundItem {
                 objectName: page.s.dirty ? "discard" : "undo"
@@ -90,7 +109,7 @@ Page {
                 Label {
                     anchors.centerIn: parent
                     color: page.palette.highlightColor
-                    text: page.s.dirty ? "Discard changes" : "Undo last change"
+                    text: page.s.dirty ? "Discard changes" : "Restore previous grants"
                 }
                 onClicked: page.s.dirty ? manager.discard() : manager.undo()
             }

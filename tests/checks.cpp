@@ -43,6 +43,10 @@ private slots:
         QCOMPARE(f.writes, 1);
         QCOMPARE(f.grants, QStringList({"Location", "Unlisted"}));
         m.undo();
+        m.discard();
+        QVERIFY(m.state().contains("undo"));
+        m.undo();
+        QCOMPARE(m.state().value("draft").toStringList(), initial);
         QCOMPARE(f.writes, 1);
         m.apply();
         READY;
