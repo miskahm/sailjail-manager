@@ -1,3 +1,7 @@
+#include "observations.h"
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QNetworkInterface>
 #include "activity.h"
 #include "manager.h"
 #include "gallery.h"
@@ -124,6 +128,41 @@ struct Walk {
         ++shots;
     }
 
+    void coverAction(QString icon)
+    {
+        auto cover = view.rootObject()->property("_coverObject").value<QObject*>();
+        if (!cover) throw QString("No Silica cover object");
+        for (auto action : cover->findChildren<QObject*>()) {
+            if (!action->property("iconSource").toString().endsWith("icon-cover-" + icon)) continue;
+            check(QMetaObject::invokeMethod(action, "triggered"), "Trigger action " + icon);
+            ready();
+            qInfo() << "QA COVER action" << icon;
+            return;
+        }
+        throw "Missing cover action " + icon;
+    }
+
+    void descriptors()
+    {
+        QTemporaryDir home;
+        if (!home.isValid() || !QDir(home.path()).mkdir("Documents")) throw QString("Temporary home");
+        QFile document(home.path()+"/Documents/example");
+        if (!document.open(QIODevice::WriteOnly)) throw QString("Temporary document");
+        QTcpServer server;
+        QTcpSocket socket;
+        // Connect only to this device, with no external traffic or payload.
+        for (const auto &ip : QNetworkInterface::allAddresses()) {
+            if (ip.protocol() != QAbstractSocket::IPv4Protocol || ip.isLoopback()) continue;
+            if (server.listen(ip, 0)) break;
+        }
+        if (!server.isListening()) throw QString("No device IPv4 address");
+        socket.connectToHost(server.serverAddress(), server.serverPort());
+        if (!socket.waitForConnected(2000)) throw QString("Local test socket");
+        auto events = Observations::inspect(QCoreApplication::applicationPid(), QFile::encodeName(home.path()));
+        check(events.contains("Internet") && events.contains("Documents"), "TCP and document observations");
+        qInfo() << "QA descriptor checks" << events.contains("Internet") << events.contains("Documents");
+    }
+
     void cover(int expected = 3)
     {
         QQmlComponent component(view.engine(), QUrl::fromLocalFile(
@@ -177,11 +216,17 @@ struct Walk {
     {
         ready();
         if (demo) {
-            tap("history");
+            descriptors();
+            coverAction("subview");
+            get("monitor");
             tap("monitor");
             tap("extended");
             capture("activity");
             cover(4);
+            coverAction("pause");
+            check(!get("monitor")->property("checked").toBool(), "Pause from cover");
+            coverAction("play");
+            check(get("monitor")->property("checked").toBool(), "Resume from cover");
             tap("showCover");
             cover();
             tap("back");

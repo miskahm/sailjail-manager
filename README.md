@@ -22,10 +22,10 @@ Editing requires a normal sandbox and prior launch approval. **High risk** highl
 
 ## Activity history
 
-Tap the clock and turn on **Monitor in background** to see playback and microphone streams and location requests from that point onward. Open an app to see its last observed activity per permission. The cover shows the latest activity unless you turn that option off.
+Tap the **pulse icon** and turn on **Monitor in background** to see playback and microphone streams and location requests. Open an app to see its last observed activity per permission. The cover shows monitoring status and the latest event. Its actions open history and pause or resume monitoring.
 
-History stays on your phone. Choose 24 hours, 7 days or 30 days, or pull down to clear it. No audio or coordinates are saved.
+**Extended monitoring** checks SailJail apps every four seconds for camera previews, established TCP connections and files open in Documents, Downloads, Pictures, Music or Videos. Short events and other camera or network paths can be missed. A preview doesn’t prove a photo was taken, and an open file doesn’t prove it was read.
 
-Short streams may be missed, app names can be uncertain, and a location request can fail. Camera, file and network use are outside the monitor’s coverage.
+History stays on your phone. Choose 24 hours, 7 days or 30 days, or pull down to clear it. No audio, coordinates, filenames or network addresses are saved.
 
 [Development and testing](docs/development.md) · [How SailJail permissions work](docs/upstream.md)
