@@ -23,10 +23,14 @@ In an initialized Sailfish SDK with an installed aarch64 target, run from this d
 mb2 -t SailfishOS-5.2.0.15-aarch64 build
 ```
 
-The default build uses Qt 5, sailfishapp, a Silica page and the system bus. The RPM spec uses a proprietary placeholder pending a license decision. Packaging and phone behavior still need device validation.
+The default build uses Qt 5, sailfishapp, a Silica page and the system bus. The RPM spec uses a proprietary placeholder pending a license decision.
 
-Before or after installation, run `./tests/device.sh` from the workstation. It uses the configured jolla2 SSH alias, validates the four D-Bus signatures with Python 3, and after installation reads this manager's info and grants for defaultuser. That probe runs as the SSH user. Check the GUI separately under the ordinary phone account.
+Before or after installation, run `./tests/device.sh` from the workstation. It uses the configured jolla2 SSH alias, validates the five D-Bus signatures with Python 3, and after installation reads this manager's info and grants for defaultuser. That probe runs as the SSH user. Check the GUI separately under the ordinary phone account.
 
-The backend follows the [SailJail service interface](https://github.com/sailfishos/sailjail/blob/master/daemon/service.h) and [daemon access checks](https://github.com/sailfishos/sailjail/blob/master/daemon/service.c). It uses the calling user's UID. Editing is limited to Normal mode and a process already in the privileged group. The RPM does not grant that group or install a privileged helper. Expect read-only operation on an ordinary account. No desktop overrides or launch settings are changed.
+The backend follows the [SailJail service interface](https://github.com/sailfishos/sailjail/blob/master/daemon/service.h) and [daemon access checks](https://github.com/sailfishos/sailjail/blob/master/daemon/service.c). It uses the calling user's UID. Editing requires Normal sandbox mode and existing launch approval. The sandboxed GUI submits changes to a system bus helper. The helper derives the UID from the caller, requires active-session Polkit authentication for each change, then rechecks the grants and validates the edit against the app's requested permissions. It never writes launch settings or desktop overrides.
 
-For an authorized device test, use a disposable app. Record its grants, change one, apply, reopen and check the result, then restore and verify the original grants. Restart the affected app to test sandbox effects. The editor checks for changed grants and declarations before writing and reads back afterward. These calls are separate, so simultaneous edits can still race. On an error refresh before retrying.
+## Device testing
+
+Run `./tests/device-roundtrip.sh` to create a disposable desktop entry with a unique ID over SSH. This test temporarily approves launch, checks the daemon's grant and revocation behavior and verifies the installed helper rejects stale requests, restores the initial state, and removes the entry. It uses root over SSH, so it cannot establish that the graphical Polkit prompt works.
+
+For a manual authorization test use a disposable app with launch approval. Stage one change, cancel authentication and refresh to check that the original grants remain. Repeat and authenticate, reopen the detail view to check the change, then restore and verify the original grants. Restart the affected app to test sandbox effects. The daemon calls are separate, so simultaneous edits can still race. On an error refresh before retrying.

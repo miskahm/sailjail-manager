@@ -52,6 +52,18 @@ test "$(call GetLaunchAllowed "$uid" "$app")" = "(0,)"
 call SetLaunchAllowed "$uid" "$app" 1
 call SetGrantedPermissions "$uid" "$app" "['Internet']"
 test "$(grants)" = "(['Internet'],)"
+if test -x /usr/libexec/sailjail-manager-editor; then
+    # Ask to revoke with a deliberately stale snapshot. Must fail before auth.
+    if reply=$(runuser -u defaultuser -- gdbus call --system \
+        --dest org.sailjailmanager.Editor --object-path /Editor \
+        --method org.sailjailmanager.Editor.Apply "$app" "@as []" "@as []" 2>&1); then
+        echo "Helper accepted stale grants" >&2
+        exit 1
+    fi
+    echo "$reply"
+    echo "$reply" | grep -q "Invalid or stale permissions"
+    test "$(grants)" = "(['Internet'],)"
+fi
 call SetGrantedPermissions "$uid" "$app" "[]"
 test "$(grants)" = "$original"
 call SetLaunchAllowed "$uid" "$app" 0
