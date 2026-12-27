@@ -14,14 +14,21 @@ Rectangle {
     property string priorSearch: ""
     readonly property bool grouped: tab !== 0 && !filter
     readonly property var catalog: Catalog.browse(s.catalog || [], tab, filter, scope, order, search.text)
-    readonly property var rows: detail ? (s.requested || []) : catalog.rows
+    readonly property var rows: {
+        if (!detail) return catalog.rows
+        var names = (s.requested || []).slice()
+        var grants = s.granted || []
+        for (var i = 0; i < grants.length; i++)
+            if (names.indexOf(grants[i]) < 0) names.push(grants[i])
+        return names
+    }
     readonly property string hint: {
         if (s.busy) return "Contacting SailJail…"
         if (s.error) return "State unknown. " + s.error
         if (!detail) {
-            var missing = s.unknown ? " · " + s.unknown + " without grant data" : ""
+            var missing = catalog.excluded ? "\nExcluded from grants · " + catalog.excluded : ""
             if (tab === 2 && grouped)
-                return catalog.sensitive + " grants across " + catalog.affected + " apps" + missing
+                return catalog.sensitive + " total grants across " + catalog.affected + " apps" + missing
                         + "\nManager review guide for sensitive access."
             return rows.length + (grouped ? " permissions" : " apps") + missing
         }
@@ -29,8 +36,13 @@ Rectangle {
         if (s.mode !== "Normal") return "Read only · " + (s.mode || "Unknown sandbox status")
         if (s.message) return s.message
         if (!s.editable) return "Read only · Launch approval or authorization required"
-        if (!rows.length) return "No requested permissions"
+        if (!(s.requested || []).length) return "No requested permissions"
         return s.dirty ? "Review the highlighted changes before applying." : "Tap a permission to change its grant."
+    }
+    function drillDown(permission) {
+        priorSearch = search.text
+        filter = permission
+        search.text = ""
     }
     function choose(index) {
         tab = index
@@ -161,6 +173,7 @@ Rectangle {
             width: ListView.view.width
             height: 70*u
             radius: 11*u
+            property bool listed: (s.requested || []).indexOf(key) >= 0
             property bool granted: (s.granted || []).indexOf(key) >= 0
             property bool selected: (s.draft || []).indexOf(key) >= 0
             property bool modified: granted !== selected
@@ -213,6 +226,7 @@ Rectangle {
                             return row.entry.granted + " granted · " + row.entry.requested + " requested" +
                                     (row.entry.risk ? " · " + row.entry.risk + " high risk" : "")
                         }
+                        if (detail && !row.listed) return "Outside request · Read only"
                         if (row.reason) return row.reason
                         return detail ? "Requested" : row.entry.granted + " granted"
                     }
@@ -232,15 +246,12 @@ Rectangle {
             MouseArea {
                 id: press
                 anchors.fill: parent
-                enabled: !s.busy && (!detail || !!s.editable)
+                enabled: !s.busy && (!detail || (!!s.editable && row.listed))
                 onClicked: {
                     search.focus = false
                     if (detail) manager.toggle(row.key)
-                    else if (grouped) {
-                        priorSearch = search.text
-                        filter = row.key
-                        search.text = ""
-                    } else manager.open(row.key)
+                    else if (grouped) root.drillDown(row.key)
+                    else manager.open(row.key)
                 }
             }
         }

@@ -39,9 +39,12 @@ function browse(apps, tab, filter, scope, sort, search) {
     var query = search.trim().toLowerCase()
     var grouped = tab !== 0 && !filter
     var rows = [], groups = Object.create(null)
-    var sensitive = 0, affected = 0
+    var sensitive = 0, affected = 0, disabled = 0, compatibility = 0, unknown = 0
     for (var i = 0; i < apps.length; ++i) {
         var app = apps[i]
+        if (app.mode === "None") ++disabled
+        else if (app.mode === "Compatibility") ++compatibility
+        else if (!app.granted) ++unknown
         var requested = app.requested || [], granted = app.granted || []
         var selected = [], count = 0
         var all = requested.slice()
@@ -78,5 +81,9 @@ function browse(apps, tab, filter, scope, sort, search) {
         if (sort === 2 && !grouped && a.risk !== b.risk) return b.risk - a.risk
         return compare(a,b)
     })
-    return {rows:rows, sensitive:sensitive, affected:affected}
+    var excluded = []
+    if (disabled) excluded.push(disabled + " unsandboxed")
+    if (compatibility) excluded.push(compatibility + " compatibility")
+    if (unknown) excluded.push(unknown + " unknown")
+    return {rows:rows, sensitive:sensitive, affected:affected, excluded:excluded.join(" · ")}
 }

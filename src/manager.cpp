@@ -149,7 +149,6 @@ void Manager::run(QString id, bool save)
                 }
                 result["apps"] = ids;
                 result["catalog"] = catalog;
-                result["unknown"] = unknown;
                 qInfo() << "Apps without grant data" << unknown;
             } else {
                 result = readApp(backend, id);
@@ -178,7 +177,6 @@ void Manager::run(QString id, bool save)
             result["id"] = id;
             result["apps"] = previous.value("apps");
             result["catalog"] = previous.value("catalog");
-            result["unknown"] = previous.value("unknown");
         }
         result["busy"] = false;
         return result;
