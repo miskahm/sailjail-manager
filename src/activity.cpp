@@ -107,7 +107,9 @@ void Activity::refresh()
     if (demo) {
         if (enabled && !settings.contains("clear")) {
             QVariantList rows;
-            for (auto kind : {"Microphone", "Location", "Audio"}) {
+            for (auto kind : {"Camera", "Microphone", "Location", "Audio", "Internet", "Pictures"}) {
+                if (!settings.value("extended").toBool() &&
+                    (QString(kind) == "Camera" || QString(kind) == "Internet" || QString(kind) == "Pictures")) continue;
                 auto start = time - rows.size()*3600000LL - 60000;
                 QVariantMap row{{"app", "CameraApp"}, {"kind", kind}, {"start", start}};
                 if (!rows.isEmpty()) row["end"] = start;
@@ -129,6 +131,8 @@ void Activity::refresh()
         return recent(a) > recent(b);
     });
     QVariantMap next{{"enabled",enabled}, {"running",running}, {"days",days}, {"rows", rows},
+                     {"configured",settings.contains("enabled")},
+                     {"extended",settings.value("extended",false)},
                      {"cover",settings.value("cover",true)},
                      {"now",time}, {"warning", running ? log.value("warning").toString() : QString()}};
     data = next;
@@ -180,5 +184,12 @@ void Activity::showCover(bool show)
 {
     auto next = settings;
     next["cover"] = show;
+    update(next);
+}
+
+void Activity::extend(bool enabled)
+{
+    auto next = settings;
+    next["extended"] = enabled;
     update(next);
 }

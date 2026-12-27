@@ -15,7 +15,10 @@ function client(catalog, id) {
 
 function title(row) {
     return row.kind === "Audio" ? "Playback stream" :
-           row.kind === "Microphone" ? "Microphone stream" : "Location request"
+           row.kind === "Microphone" ? "Microphone stream" :
+           row.kind === "Location" ? "Location request" :
+           row.kind === "Camera" ? "Camera preview" :
+           row.kind === "Internet" ? "TCP connection" : row.kind + " file"
 }
 
 function date(ms) { return Qt.formatDateTime(new Date(ms), "d MMM yyyy, hh:mm") }
@@ -33,12 +36,15 @@ function when(row, state, compact) {
 
 function last(state, catalog, id, permission) {
     if (!state.enabled && !state.rows.length) return ""
-    if (["Audio", "Location", "Microphone"].indexOf(permission) < 0) return "Tracking unavailable"
+    var extended = ["Camera", "Internet", "Pictures", "Documents", "Downloads", "Music", "Videos"]
+    if (extended.indexOf(permission) < 0 && ["Audio","Location","Microphone"].indexOf(permission) < 0)
+        return "Tracking unavailable"
     for (var i = 0; i < state.rows.length; ++i) {
         var row = state.rows[i]
         if (row.kind !== permission || client(catalog, row.app).id !== id) continue
         if (!row.end && state.running) return when(row, state, false)
-        return (permission === "Location" ? "Last request · " : "Last stream · ") + when(row, state, false)
+        return title(row) + " · " + when(row, state, false)
     }
+    if (!state.extended && extended.indexOf(permission) >= 0) return "Extended monitoring off"
     return "No observations in history"
 }

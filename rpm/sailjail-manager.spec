@@ -1,7 +1,7 @@
 Name: sailjail-manager
 Summary: Review SailJail permissions on Sailfish OS
 Version: 0.2.0
-Release: 1
+Release: 2
 License: Proprietary
 Source0: %{name}-%{version}.tar.bz2
 BuildRequires: cmake
@@ -45,6 +45,9 @@ ln -s ../%{name}-activity.service %{buildroot}/usr/lib/systemd/user/user-session
 %{_sysconfdir}/sailjail/permissions/%{name}.profile
 
 %changelog
+* Sun Dec 27 2026 SailJail Manager contributors - 0.2.0-2
+- Add opt-in camera preview, TCP and open file observations and native cover actions.
+
 * Sun Dec 27 2026 SailJail Manager contributors - 0.2.0-1
 - Add opt-in stream and location request history with a live cover.
 

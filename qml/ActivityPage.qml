@@ -5,6 +5,7 @@ import "Activity.js" as Events
 Page {
     id: page
     objectName: status === PageStatus.Active ? "main" : ""
+    readonly property bool activityPage: true
     function goBack() { pageStack.pop() }
     readonly property var history: activity.state
     readonly property int margin: Theme.horizontalPageMargin
@@ -37,13 +38,22 @@ Page {
                 checked: page.history.enabled
                 onClicked: activity.enable(!checked)
             }
+            TextSwitch {
+                objectName: "extended"
+                visible: page.history.enabled
+                text: "Extended monitoring"
+                description: "Check SailJail apps every 4 seconds for camera previews, TCP connections and files open in Documents, Downloads, Pictures, Music and Videos."
+                automaticCheck: false
+                checked: page.history.extended
+                onClicked: activity.extend(!checked)
+            }
             Label {
                 x: page.margin
                 width: parent.width - 2*x
                 wrapMode: Text.Wrap
                 color: page.palette.highlightColor
                 font.pixelSize: Theme.fontSizeSmall
-                text: page.history.warning || "Location requests may fail. Short streams can be missed. Camera, files and network use are unavailable. No audio or coordinates are saved."
+                text: page.history.warning || "Short events can be missed. Requests may fail. No audio, coordinates, filenames or addresses are saved."
             }
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter

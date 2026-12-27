@@ -21,6 +21,7 @@ public:
     QVariantMap state() const { return data; }
     Q_INVOKABLE void enable(bool enabled);
     Q_INVOKABLE void retain(int days);
+    Q_INVOKABLE void extend(bool enabled);
     Q_INVOKABLE void showCover(bool show);
     Q_INVOKABLE void clear();
     Q_INVOKABLE void retry();

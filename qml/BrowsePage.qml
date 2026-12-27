@@ -62,7 +62,7 @@ Page {
                     parent: heading.extraContent
                     objectName: "history"
                     anchors.verticalCenter: parent.verticalCenter
-                    icon.source: "image://theme/icon-m-time"
+                    icon.source: "image://theme/icon-m-diagnostic"
                     onClicked: pageStack.push(Qt.resolvedUrl("ActivityPage.qml"))
                 }
                 title: page.filter || "SailJail Manager"

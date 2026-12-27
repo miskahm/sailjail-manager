@@ -124,7 +124,7 @@ struct Walk {
         ++shots;
     }
 
-    void cover(int expected = 2)
+    void cover(int expected = 3)
     {
         QQmlComponent component(view.engine(), QUrl::fromLocalFile(
             QDir::current().absoluteFilePath("qml/CoverSummary.qml")));
@@ -132,7 +132,7 @@ struct Walk {
         auto item = qobject_cast<QQuickItem *>(object.data());
         if (!item) throw QString("Cover failed to load");
         item->setParentItem(root);
-        item->setSize(QSizeF(root->width()*0.4, root->width()*0.65));
+        item->setSize(QSizeF(root->width()*0.4, root->width()*0.48));
         wait(150);
         labels = 0;
         inspect(item);
@@ -179,8 +179,9 @@ struct Walk {
         if (demo) {
             tap("history");
             tap("monitor");
+            tap("extended");
             capture("activity");
-            cover(3);
+            cover(4);
             tap("showCover");
             cover();
             tap("back");

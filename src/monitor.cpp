@@ -1,3 +1,4 @@
+#include "observations.h"
 #include "activity.h"
 #include <QtDBus>
 #include <unistd.h>
@@ -36,7 +37,7 @@ static QString identity(uint pid, QString fallback)
 
 class Monitor : public QObject {
     QProcess pulse, geo;
-    QTimer scan, retry, maintenance;
+    QTimer scan, retry, maintenance, sample;
     QFileSystemWatcher watch;
     QVariantList rows;
     QVariantMap settings;
@@ -112,14 +113,33 @@ class Monitor : public QObject {
                 }
             }
         }
+        reconcile(active, false);
+    }
+
+    void processes()
+    {
+        if (settings.value("extended").toBool()) {
+            if (!sample.isActive()) sample.start();
+            reconcile(Observations::applications(), true);
+        } else {
+            sample.stop();
+            reconcile({}, true);
+        }
+    }
+
+    void reconcile(QMap<QString, QVariantMap> active, bool process)
+    {
+        bool changed = false;
         auto now = History::now();
         for (auto &item : rows) {
             auto row = item.toMap();
             if (row.contains("end")) continue;
             const auto key = row.value("stream").toString();
+            if (key.startsWith("Process/") != process) continue;
             if (active.contains(key) && active.value(key).value("app") == row.value("app")) {
                 active.remove(key);
             } else {
+                changed = true;
                 row["end"] = now;
                 item = row;
             }
@@ -128,7 +148,7 @@ class Monitor : public QObject {
             event["start"] = now;
             rows.prepend(event);
         }
-        publish();
+        if (changed || !active.isEmpty() || !process) publish();
     }
 
     void location()
@@ -191,7 +211,7 @@ public:
             if (next != settings) {
                 settings = next;
                 publish();
-                if (settings.value("enabled").toBool()) scan.start();
+                if (settings.value("enabled").toBool()) { scan.start(); processes(); }
             }
         });
         scan.setSingleShot(true);
@@ -218,6 +238,9 @@ public:
         retry.start(15000);
         connect(&maintenance,&QTimer::timeout,this,&Monitor::streams);
         maintenance.start(3600000);
+        sample.setInterval(4000);
+        connect(&sample,&QTimer::timeout,this,&Monitor::processes);
+        processes();
         start();
     }
 

@@ -1,3 +1,4 @@
+#include "observations.h"
 #include "activity.h"
 #include "fixture.h"
 #include <QtTest>
@@ -14,6 +15,31 @@
 class Checks : public QObject {
     Q_OBJECT
 private slots:
+    void observations()
+    {
+        QTemporaryDir home;
+        QVERIFY(home.isValid());
+        QDir dir(home.path());
+        QVERIFY(dir.mkdir("Pictures"));
+        auto base = QFile::encodeName(home.path());
+        QFile f(dir.filePath("Pictures/test.jpg"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        QVERIFY(Observations::inspect(QCoreApplication::applicationPid(), base).contains("Pictures"));
+        f.close();
+        QVERIFY(!Observations::inspect(QCoreApplication::applicationPid(), base).contains("Pictures"));
+        QVERIFY(Observations::fileKind(base+"/PicturesOther/x",base).isEmpty());
+        QVERIFY(Observations::fileKind(base+"/.config/x",base).isEmpty());
+        QByteArray tcp = "0: 00000000:0033 0101A8C0:01BB 01 0:0 00:0 0 100000 0 12345";
+        QCOMPARE(Observations::connection(tcp), QByteArray("12345"));
+        QVERIFY(Observations::connection(QByteArray(tcp).replace(" 01 "," 0A ")).isEmpty());
+        QVERIFY(Observations::connection(QByteArray(tcp).replace("0101A8C0","0100007F")).isEmpty());
+        QVERIFY(Observations::connection(QByteArray(tcp).replace("0101A8C0","00000000000000000000000001000000")).isEmpty());
+        Activity demo(true);
+        demo.enable(true);
+        QVERIFY(!demo.state()["extended"].toBool());
+        demo.extend(true);
+        QCOMPARE(demo.state()["rows"].toList().size(),6);
+    }
     void activitySignals()
     {
         QVariantMap stream{{"corked", false}, {"source", 4}};
