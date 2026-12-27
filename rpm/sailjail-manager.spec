@@ -1,7 +1,7 @@
 Name: sailjail-manager
 Summary: Review SailJail permissions on Sailfish OS
 Version: 0.1.0
-Release: 3
+Release: 4
 License: Proprietary
 Source0: %{name}-%{version}.tar.bz2
 BuildRequires: cmake
@@ -37,6 +37,9 @@ make %{?_smp_mflags}
 %{_sysconfdir}/sailjail/permissions/%{name}.profile
 
 %changelog
+* Sun Dec 27 2026 SailJail Manager contributors - 0.1.0-4
+- Browse applications by icon, permission and high-risk grants.
+
 * Sun Dec 27 2026 SailJail Manager contributors - 0.1.0-3
 - Require Polkit authorization for per-user grant changes.
 

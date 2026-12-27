@@ -49,14 +49,18 @@ static QStringList permissions(QVariant value)
     return list;
 }
 
-static QVariantMap readApp(const Call &call, QString id)
+static QVariantMap readApp(const Call &call, QString id, bool summary = false)
 {
     auto info = call("GetAppInfo", {id}).toMap();
     QString mode = info.value("Mode").toString();
     QVariantMap result{{"id", id}, {"mode", mode}, {"name", info.value("Name", id)}};
+    const auto icon = info.value("Icon").toString();
+    if (QRegularExpression("^[a-zA-Z0-9._-]+$").match(icon).hasMatch())
+        result["icon"] = "image://theme/" + icon;
     if (mode == "Normal") {
         result["requested"] = permissions(info.value("Permissions"));
         result["granted"] = permissions(call("GetGrantedPermissions", {uint(getuid()), id}));
+        if (summary) return result;
         result["draft"] = result["granted"];
         result["launchable"] = call("GetLaunchAllowed", {uint(getuid()), id}).toInt() == 1;
     }
@@ -130,7 +134,23 @@ void Manager::run(QString id, bool save)
         QVariantMap result;
         try {
             if (id.isEmpty()) {
-                result["apps"] = permissions(backend("GetApplications", {}));
+                const auto ids = permissions(backend("GetApplications", {}));
+                QVariantList catalog;
+                int unknown = 0;
+                for (const auto &app : ids) {
+                    try {
+                        auto entry = readApp(backend, app, true);
+                        if (!entry.contains("granted")) ++unknown;
+                        catalog.append(entry);
+                    } catch (const QString &) {
+                        ++unknown;
+                        catalog.append(QVariantMap{{"id", app}, {"name", app}, {"mode", "Unknown"}});
+                    }
+                }
+                result["apps"] = ids;
+                result["catalog"] = catalog;
+                result["unknown"] = unknown;
+                qInfo() << "Apps without grant data" << unknown;
             } else {
                 result = readApp(backend, id);
                 if (save) {
@@ -157,6 +177,8 @@ void Manager::run(QString id, bool save)
         if (!id.isEmpty()) {
             result["id"] = id;
             result["apps"] = previous.value("apps");
+            result["catalog"] = previous.value("catalog");
+            result["unknown"] = previous.value("unknown");
         }
         result["busy"] = false;
         return result;
