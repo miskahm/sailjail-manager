@@ -3,6 +3,7 @@ import "Catalog.js" as Catalog
 
 Rectangle {
     id: root
+    objectName: "main"
     color: "#0d1d2b"
     readonly property real u: width / 390
     readonly property var s: manager.state
@@ -26,17 +27,20 @@ Rectangle {
         if (s.busy) return "Contacting SailJail…"
         if (s.error) return "State unknown. " + s.error
         if (!detail) {
-            var missing = catalog.excluded ? "\nExcluded from grants · " + catalog.excluded : ""
+            if (!rows.length) return "No matches · Try another search or filter"
             if (tab === 2 && grouped)
-                return catalog.sensitive + " total grants across " + catalog.affected + " apps" + missing
-                        + "\nManager review guide for sensitive access."
-            return rows.length + (grouped ? " permissions" : " apps") + missing
+                return catalog.sensitive + " sensitive grants across " + catalog.affected + " apps"
+            return rows.length + (grouped ? (rows.length === 1 ? " permission" : " permissions") :
+                   (rows.length === 1 ? " app" : " apps"))
         }
         if (s.mode === "None") return "Sandbox disabled"
+        if (s.mode === "Compatibility") return "Read only · Default sandbox profile"
         if (s.mode !== "Normal") return "Read only · " + (s.mode || "Unknown sandbox status")
         if (s.message) return s.message
-        if (!s.editable) return "Read only · Launch approval or authorization required"
         if (!(s.requested || []).length) return "No requested permissions"
+        if (s.launchState === 0) return "Read only · Launch not yet approved"
+        if (s.launchState === 2) return "Read only · Launch blocked"
+        if (!s.editable) return "Read only · Permission changes unavailable"
         return s.dirty ? "Review the highlighted changes before applying." : "Tap a permission to change its grant."
     }
     function drillDown(permission) {
@@ -45,6 +49,7 @@ Rectangle {
         search.text = ""
     }
     function choose(index) {
+        closeMenus()
         tab = index
         filter = ""
         search.text = ""
@@ -53,42 +58,80 @@ Rectangle {
         order = index === 0 ? 0 : 1
     }
     Component.onCompleted: manager.refresh()
+    function pickOption(index) {
+        menu.picker.selected(index)
+        closeMenus()
+    }
+    function closeMenus() {
+        scopePicker.expanded = false
+        sortPicker.expanded = false
+    }
     Column {
         id: header
+        z: 2
         x: 16*u
         width: parent.width - 32*u
-        spacing: 9*u
-        Item { width: 1; height: 12*u }
-        Text {
-            textFormat: Text.PlainText
-            text: detail ? s.id + "  /  " + (s.mode || "Unknown") : "SAILJAIL MANAGER"
-            color: "#77e3cc"
+        spacing: 8*u
+        Item { width: 1; height: 8*u }
+        Item {
             width: parent.width
-            elide: Text.ElideRight
-            font.pixelSize: 13*u
-            font.letterSpacing: u
+            height: 46*u
+            Text {
+                anchors { left: parent.left; right: refresh.left; verticalCenter: parent.verticalCenter }
+                textFormat: Text.PlainText
+                text: detail ? (s.name || s.id) : filter || "SailJail Manager"
+                color: "white"
+                elide: Text.ElideRight
+                font.pixelSize: 26*u
+                font.bold: true
+            }
+            Text {
+                id: refresh
+                objectName: "refresh"
+                anchors.right: parent.right
+                width: visible ? 78*u : 0
+                height: parent.height
+                visible: !detail
+                text: "Refresh"
+                color: "#77e3cc"
+                font.pixelSize: 17*u
+                horizontalAlignment: Text.AlignRight
+                verticalAlignment: Text.AlignVCenter
+                MouseArea { anchors.fill: parent; enabled: !s.busy; onClicked: manager.refresh() }
+            }
         }
         Text {
-            textFormat: Text.PlainText
-            text: detail ? (s.name || s.id) : filter || ["Applications", "Permissions", "High-risk grants"][tab]
-            color: "white"
+            visible: detail
             width: parent.width
-            elide: Text.ElideRight
-            font.pixelSize: 27*u
-            font.bold: true
+            textFormat: Text.PlainText
+            text: (s.id || "") + "  /  " + (s.mode || "Unknown")
+            color: "#77e3cc"
+            font.pixelSize: 15*u
+            elide: Text.ElideMiddle
         }
         Row {
-            visible: !detail
+            visible: !detail && !filter
             height: 42*u
-            spacing: 5*u
             Repeater {
                 model: ["Apps", "Permissions", "High risk"]
-                Action {
+                Item {
                     objectName: "tab-" + index
-                    width: 116*u
-                    label: modelData
-                    primary: tab === index
-                    onTriggered: root.choose(index)
+                    width: header.width / 3
+                    height: parent.height
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData
+                        color: tab === index ? "#77e3cc" : "#c6d6df"
+                        font.pixelSize: 17*u
+                        font.bold: tab === index
+                    }
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        height: (tab === index ? 3 : 1)*u
+                        color: tab === index ? "#77e3cc" : "#345268"
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: root.choose(index) }
                 }
             }
         }
@@ -130,20 +173,42 @@ Rectangle {
         }
         Row {
             visible: !detail
+            id: pickerRow
+            width: parent.width
+            height: 42*u
             spacing: 8*u
-            height: 41*u
-            Action {
+            Picker {
+                id: scopePicker
                 objectName: "scope"
-                width: 175*u
-                enabled: tab !== 2
-                label: tab === 2 ? "Granted only" : ["Requested", "Granted", "Not granted"][scope] + "  ↻"
-                onTriggered: scope = (scope + 1) % 3
+                visible: tab !== 2
+                width: 158*u
+                unit: u
+                prefix: ""
+                options: ["Requested", "Granted", "Not granted"]
+                current: scope
+                onSelected: scope = choice
+                onExpandedChanged: if (expanded) sortPicker.expanded = false
             }
-            Action {
+            Picker {
+                id: sortPicker
                 objectName: "sort"
-                width: 175*u
-                label: "Sort · " + ["Name", grouped ? "Apps" : "Permissions", "High risk"][order] + "  ↻"
-                onTriggered: order = (order + 1) % (tab === 2 ? 2 : 3)
+                width: 192*u
+                unit: u
+                prefix: "Sort · "
+                options: tab === 2 ? ["Name", "App count"] : ["Name", grouped ? "App count" : "Permissions", "High risk"]
+                current: order
+                onSelected: root.order = choice
+                onExpandedChanged: if (expanded) scopePicker.expanded = false
+            }
+            Text {
+                visible: tab === 2
+                width: 158*u
+                height: parent.height
+                horizontalAlignment: Text.AlignRight
+                verticalAlignment: Text.AlignVCenter
+                text: "Granted only"
+                font.pixelSize: 15*u
+                color: "#ffbf98"
             }
         }
         Text {
@@ -153,8 +218,48 @@ Rectangle {
             wrapMode: Text.Wrap
             maximumLineCount: 4
             elide: Text.ElideRight
-            color: s.error ? "#ffb594" : "#b8cbd7"
+            color: s.error ? "#ffb594" : tab === 2 && grouped && !detail ? "#ffbf98" : "#c9dce6"
+            font.pixelSize: (detail || tab === 2 ? 17 : 15)*u
+        }
+        Text {
+            visible: !detail && grouped && tab === 2
+            width: parent.width
+            text: "Direct grants only. Profiles may overlap." + (catalog.excluded ? "\nExcluded · " + catalog.excluded : "")
+            wrapMode: Text.Wrap
+            color: "#b8cbd7"
             font.pixelSize: 14*u
+        }
+    }
+    Item {
+        id: menu
+        anchors.fill: parent
+        z: 3
+        visible: scopePicker.expanded || sortPicker.expanded
+        property var picker: scopePicker.expanded ? scopePicker : sortPicker
+        MouseArea { anchors.fill: parent; onClicked: root.closeMenus() }
+        Column {
+            x: header.x + menu.picker.x
+            y: header.y + pickerRow.y + pickerRow.height + 4*u
+            width: menu.picker.width
+            Repeater {
+                model: menu.visible ? menu.picker.options : []
+                Rectangle {
+                    objectName: menu.picker.objectName + "-" + index
+                    width: menu.picker.width
+                    height: 48*u
+                    color: index === menu.picker.current ? "#34616e" : "#244659"
+                    Text {
+                        anchors.centerIn: parent
+                        color: "white"
+                        font.pixelSize: 16*u
+                        text: modelData
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: root.pickOption(index)
+                    }
+                }
+            }
         }
     }
     ListView {
@@ -171,7 +276,7 @@ Rectangle {
             readonly property string reason: appRow ? "" : Catalog.reason(key)
             objectName: "row-" + key
             width: ListView.view.width
-            height: 70*u
+            height: 72*u
             radius: 11*u
             property bool listed: (s.requested || []).indexOf(key) >= 0
             property bool granted: (s.granted || []).indexOf(key) >= 0
@@ -196,6 +301,7 @@ Rectangle {
                 }
                 Image {
                     id: icon
+                    objectName: "appIcon"
                     anchors.fill: parent
                     asynchronous: true
                     fillMode: Image.PreserveAspectFit
@@ -211,20 +317,20 @@ Rectangle {
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: "white"
-                    font.pixelSize: 17*u
+                    font.pixelSize: 18*u
                 }
                 Text {
                     width: parent.width
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
-                    font.pixelSize: 13*u
-                    color: row.reason || (row.appRow && row.entry.risk) ? "#ffbd91" : "#b8cbd7"
+                    font.pixelSize: 14*u
+                    color: row.reason ? "#ffbf98" : "#c5d8e2"
                     text: {
                         if (row.appRow) {
                             if (row.entry.mode !== "Normal")
                                 return row.entry.mode === "None" ? "Sandbox disabled" : (row.entry.mode || "Unknown")
-                            return row.entry.granted + " granted · " + row.entry.requested + " requested" +
-                                    (row.entry.risk ? " · " + row.entry.risk + " high risk" : "")
+                            if (filter) return key
+                            return row.entry.granted + " granted · " + row.entry.requested + " requested"
                         }
                         if (detail && !row.listed) return "Outside request · Read only"
                         if (row.reason) return row.reason
@@ -236,12 +342,21 @@ Rectangle {
                 id: status
                 anchors { right: parent.right; rightMargin: 12*u; verticalCenter: parent.verticalCenter }
                 text: {
-                    if (detail) return modified ? (selected ? "Grant +" : "Revoke −") : selected ? "Granted" : "Denied"
+                    if (detail) return modified ? (selected ? "Grant +" : "Revoke −") : selected ? "Granted" : "Not granted"
                     if (grouped) return row.entry.count + (row.entry.count === 1 ? " app  ›" : " apps  ›")
-                    return filter ? (row.entry.allowed ? "Granted" : "Denied") : "›"
+                    if (filter) return row.entry.allowed ? "Granted" : "Not granted"
+                    return row.entry.risk ? row.entry.risk + " high risk" : "›"
                 }
-                color: detail && !selected ? "#f4bca7" : "#77e3cc"
-                font.pixelSize: (row.appRow && !filter ? 26 : 15)*u
+                color: (detail && !selected) || (row.appRow && (filter ? !row.entry.allowed : row.entry.risk)) ? "#ffbf98" : "#77e3cc"
+                font.pixelSize: (row.appRow && !filter && !row.entry.risk ? 26 : 15)*u
+            }
+            Rectangle {
+                visible: grouped && !detail && tab === 2
+                anchors { left: parent.left; leftMargin: 14*u; bottom: parent.bottom; bottomMargin: 3*u }
+                height: 3*u
+                radius: height/2
+                width: visible ? (parent.width - 28*u)*row.entry.count/Math.max(1,catalog.affected) : 0
+                color: "#edaa78"
             }
             MouseArea {
                 id: press
@@ -259,7 +374,8 @@ Rectangle {
     Row {
         id: footer
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 20*u }
-        height: 48*u
+        visible: detail || !!filter
+        height: visible ? 48*u : 0
         spacing: 12*u
         enabled: !s.busy
         Action {
@@ -282,6 +398,7 @@ Rectangle {
         }
         Action {
             objectName: "apply"
+            visible: detail
             width: 164*u
             primary: true
             label: s.dirty ? "Apply changes" : "Refresh"

@@ -21,6 +21,10 @@ struct Fixture {
                 return QVariantMap{{"Mode", mode}, {"Name", id},
                                    {"Permissions", QStringList{"Camera", "Location"}}};
             }
+            if (args.value(1) == "Legacy" && args.size() == 2) {
+                if (method == "GetGrantedPermissions") return QStringList{"Camera"};
+                if (method == "GetLaunchAllowed") return 1;
+            }
             if (method == "Apply" && args.size() == 3 && id == "CameraApp" && args[1] == grants) {
                 args[0] = uint(getuid());
                 args[1] = id;

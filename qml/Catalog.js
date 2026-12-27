@@ -2,6 +2,8 @@
 
 // Review priorities, not a platform classification or evidence of actual use.
 var risks = {
+    Audio: "Playback and possible recording",
+    Privileged: "Privileged user data",
     Accounts: "Access to accounts",
     ApplicationInstallation: "Installing software",
     Calendar: "Appointments and schedules",

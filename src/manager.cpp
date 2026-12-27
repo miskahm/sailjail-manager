@@ -55,14 +55,30 @@ static QVariantMap readApp(const Call &call, QString id, bool summary = false)
     QString mode = info.value("Mode").toString();
     QVariantMap result{{"id", id}, {"mode", mode}, {"name", info.value("Name", id)}};
     const auto icon = info.value("Icon").toString();
-    if (QRegularExpression("^[a-zA-Z0-9._-]+$").match(icon).hasMatch())
+    if (QRegularExpression("^[a-zA-Z0-9._-]+$").match(icon).hasMatch()) {
         result["icon"] = "image://theme/" + icon;
-    if (mode == "Normal") {
+        // Some launchers only ship sizes outside the Sailfish theme lookup.
+        static const QDir base("/usr/share/icons/hicolor");
+        static const auto sizes = base.entryList({"*x*"}, QDir::Dirs);
+        QString fallback;
+        for (const auto &size : sizes) {
+            const auto path = base.filePath(size + "/apps/" + icon + ".png");
+            if (QFileInfo::exists(path)) {
+                if (size == "172x172" || size == "128x128" || size == "108x108" || size == "86x86") {
+                    fallback.clear();
+                    break;
+                }
+                fallback = path;
+            }
+        }
+        if (!fallback.isEmpty()) result["icon"] = QUrl::fromLocalFile(fallback).toString();
+    }
+    if (mode == "Normal" || (mode == "Compatibility" && !summary)) {
         result["requested"] = permissions(info.value("Permissions"));
         result["granted"] = permissions(call("GetGrantedPermissions", {uint(getuid()), id}));
         if (summary) return result;
         result["draft"] = result["granted"];
-        result["launchable"] = call("GetLaunchAllowed", {uint(getuid()), id}).toInt() == 1;
+        result["launchState"] = call("GetLaunchAllowed", {uint(getuid()), id}).toInt();
     }
     return result;
 }
@@ -163,11 +179,12 @@ void Manager::run(QString id, bool save)
                             && result.value("requested") == previous.value("requested");
                         if (verified) result["undo"] = previous.value("granted");
                         result["message"] = verified
-                            ? "Saved. Restart the affected app to use the new permissions."
+                            ? "Saved. Fully quit and reopen the affected app."
                             : "The daemon returned different grants. Review the current values.";
                     }
                 }
-                result["editable"] = allow && result.value("launchable").toBool();
+                result["editable"] = allow && result.value("mode") == "Normal"
+                        && result.value("launchState").toInt() == 1;
             }
         } catch (const QString &error) {
             result.clear();

@@ -9,7 +9,7 @@ ApplicationWindow {
     }
     cover: Component {
         CoverBackground {
-            Label { anchors.centerIn: parent; text: "SailJail" }
+            CoverSummary { anchors.fill: parent }
         }
     }
 }

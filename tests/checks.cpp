@@ -66,7 +66,7 @@ private slots:
         for (auto id : {"Legacy", "Unsandboxed"}) {
             m.open(id);
             READY;
-            QVERIFY(!m.state().contains("granted"));
+            QCOMPARE(m.state().contains("granted"), QString(id) == "Legacy");
             QVERIFY(!m.state().value("editable").toBool());
             QVERIFY(!m.state().contains("error"));
         }
@@ -131,7 +131,7 @@ private slots:
         QVERIFY2(!loaded.isError(), qPrintable(loaded.toString()));
         const auto result = engine.evaluate(R"JS(
             var apps = [
-                {id:"a", name:"Atlas", requested:["Location","Audio"], granted:["Audio"]},
+                {id:"a", name:"Atlas", requested:["Location","Music"], granted:["Music"]},
                 {id:"b", name:"Beacon", requested:["Location","Camera"], granted:["Location","Camera"]},
                 {id:"c", name:"Cloud", mode:"Unknown"}
             ];
@@ -167,6 +167,7 @@ private slots:
         auto click = [&](QString name) {
             READY;
             QTRY_VERIFY(findItem(view.rootObject(), name));
+            QTest::qWait(40); // Allow the newly visible picker column to lay out.
             auto item = findItem(view.rootObject(), name);
             auto center = item->mapToScene(item->boundingRect().center());
             QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, center.toPoint());
@@ -178,11 +179,14 @@ private slots:
         click("tab-1");
         QTRY_VERIFY(findItem(view.rootObject(), "row-Location"));
         click("sort");
+        click("sort-2");
         QCOMPARE(view.rootObject()->property("order").toInt(), 2);
         click("scope");
+        click("scope-1");
         QTRY_VERIFY(!findItem(view.rootObject(), "row-Location"));
         QVERIFY(findItem(view.rootObject(), "row-Camera"));
         click("scope");
+        click("scope-2");
         QTRY_VERIFY(findItem(view.rootObject(), "row-Location"));
         QVERIFY(!findItem(view.rootObject(), "row-Camera"));
         click("tab-2");
