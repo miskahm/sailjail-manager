@@ -2,6 +2,7 @@
 #include <QtTest>
 #ifdef GUI_TEST
 #include <QQuickView>
+#include <QJSEngine>
 #include <QQuickItem>
 #include <QQmlContext>
 #endif
@@ -120,6 +121,30 @@ private slots:
         QVERIFY(!m.state().contains("editable"));
     }
 #ifdef GUI_TEST
+    void permissionIndex()
+    {
+        QFile script(":/qml/Catalog.js");
+        QVERIFY(script.open(QIODevice::ReadOnly));
+        script.readLine(); // Skip the QML library pragma.
+        QJSEngine engine;
+        const auto loaded = engine.evaluate(QString::fromUtf8(script.readAll()));
+        QVERIFY2(!loaded.isError(), qPrintable(loaded.toString()));
+        const auto result = engine.evaluate(R"JS(
+            var apps = [
+                {id:"a", name:"Atlas", requested:["Location","Audio"], granted:["Audio"]},
+                {id:"b", name:"Beacon", requested:["Location","Camera"], granted:["Location","Camera"]},
+                {id:"c", name:"Cloud", mode:"Unknown"}
+            ];
+            var ranked = browse(apps, 1, "", 0, 1, "");
+            var risk = browse(apps, 2, "", 0, 1, "");
+            [ranked.rows[0].id, ranked.rows[0].count, risk.sensitive, risk.affected,
+             browse(apps, 0, "", 0, 2, "").rows[0].id,
+             browse(apps, 1, "Location", 2, 0, "").rows[0].id,
+             browse(apps, 1, "Location", 1, 0, "").rows[0].id,
+             risk.excluded].join("|")
+        )JS");
+        QCOMPARE(result.toString(), QString("Location|2|2|1|b|a|b|1 unknown"));
+    }
     static QQuickItem *findItem(QQuickItem *item, const QString &name)
     {
         if (item->objectName() == name && item->isVisible()) return item;

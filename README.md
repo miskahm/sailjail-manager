@@ -2,6 +2,13 @@
 
 A Sailfish OS permission editor with a Qt Quick desktop demo. Search application IDs, select an app, and review the sandbox mode and requested permissions. Tap a row to stage a grant or revocation. Apply writes the reviewed list. Undo stages the previous grants for review until you refresh or leave the detail screen.
 
+## Browse permissions
+
+- **Apps** searches by displayed name, application ID or permission. The icon comes from the Sailfish theme, with a letter fallback. Tap the scope button to cycle through requested, granted and ungranted permissions.
+- **Permissions** groups matching apps by permission. Sort by name, app count or risk, then tap a permission to see the apps. Back restores your search.
+- **High risk** counts grants, not observed use. It highlights access to personal files, messages, contacts, sensors such as the camera and microphone, and sensitive system capabilities. The review list and descriptions live in `qml/Catalog.js`. This is a local classification, independent of SailJail. Totals cover all known grants even when searching.
+- The summary separates unsandboxed, compatibility and unknown apps from the normal-mode grant counts. Refresh to reload the daemon state. Grants outside the requested list are shown read-only.
+
 ## Run locally
 
 Install CMake, a C++17 compiler, Qt 5 and Qt 6 Core, Concurrent, DBus and Test development packages, plus Qt 6 Quick and its QML modules. From this repository run
