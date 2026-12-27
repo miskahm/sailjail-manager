@@ -29,11 +29,14 @@ public slots:
             QProcess auth;
             auth.start("/usr/bin/pkcheck", QStringList{
                 "--system-bus-name", sender, "--action-id", "org.sailjailmanager.edit",
-                "--allow-user-interaction", "--details", "polkit.message",
+                "--allow-user-interaction", "-d", "polkit.message",
                 "Change SailJail grants for " + id + " to " +
                 (draft.isEmpty() ? QString("none") : draft.join(", ")) + "?"});
-            if (!auth.waitForFinished(60000) || auth.exitStatus() != QProcess::NormalExit ||
-                auth.exitCode() != 0 || !bus.interface()->isServiceRegistered(sender).value())
+            if (!auth.waitForFinished(60000) || auth.exitStatus() != QProcess::NormalExit)
+                throw QString("Authorization service unavailable or timed out.");
+            if (auth.exitCode() == 126 || auth.exitCode() == 127)
+                throw QString("Polkit could not process the authorization request.");
+            if (auth.exitCode() != 0 || !bus.interface()->isServiceRegistered(sender).value())
                 throw QString("Authorization failed or was cancelled.");
             validate();
             systemCall("SetGrantedPermissions", {uid.value(), id, draft});
