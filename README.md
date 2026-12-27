@@ -10,7 +10,7 @@ See which Sailfish OS apps have access to your location, microphone, photos and 
 | **Activity history** | **Last observed** | **Review changes** |
 | <img src="screenshots/activity.png" width="270" alt="Monitoring controls and recent activity"> | <img src="screenshots/observations.png" width="270" alt="Camera app permissions with active preview and last observed times"> | <img src="screenshots/review.png" width="270" alt="Advanced Camera with Location staged for revocation"> |
 
-*Captured on Sailfish OS 5.2 with sample grants and activity. Monitoring is available on the main branch and is not included in the 0.1.0 releases.*
+*Captured on Sailfish OS 5.2 with sample grants and activity.*
 
 ## Change a permission
 
