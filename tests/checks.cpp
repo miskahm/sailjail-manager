@@ -12,6 +12,17 @@
 class Checks : public QObject {
     Q_OBJECT
 private slots:
+    void editorValidation()
+    {
+        const QStringList requested{"Camera", "Location"};
+        const QStringList current{"Camera", "Unknown"};
+        QVERIFY(validEdit(requested, current, current, {"Location", "Unknown"}));
+        QVERIFY(!validEdit(requested, current, current, {"Location"}));
+        QVERIFY(!validEdit(requested, current, current, {"Unknown", "Microphone"}));
+        QVERIFY(!validEdit(requested, current, {}, {"Location"}));
+        QVERIFY(!validEdit(requested, current, current, current));
+        QVERIFY(!validEdit(requested, current, current, {"Unknown", "Unknown"}));
+    }
     void roundTrip()
     {
         Fixture f;
@@ -69,7 +80,7 @@ private slots:
         QVERIFY(m.state().contains("error"));
         f.fail.clear();
         OPEN_APP;
-        f.fail = "SetGrantedPermissions";
+        f.fail = "Apply";
         m.toggle("Location");
         m.apply();
         READY;

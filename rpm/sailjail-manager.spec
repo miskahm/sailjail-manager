@@ -1,7 +1,7 @@
 Name: sailjail-manager
 Summary: Review SailJail permissions on Sailfish OS
 Version: 0.1.0
-Release: 2
+Release: 3
 License: Proprietary
 Source0: %{name}-%{version}.tar.bz2
 BuildRequires: cmake
@@ -11,6 +11,7 @@ BuildRequires: pkgconfig(Qt5DBus)
 BuildRequires: pkgconfig(Qt5Quick)
 BuildRequires: pkgconfig(Qt5Concurrent)
 Requires: sailfishsilica-qt5
+Requires: polkit
 
 %description
 Inspect per-user SailJail grants and review changes before applying them.
@@ -27,10 +28,17 @@ make %{?_smp_mflags}
 
 %files
 %{_bindir}/%{name}
+/usr/libexec/sailjail-manager-editor
+%{_datadir}/dbus-1/system-services/org.sailjailmanager.Editor.service
+%{_datadir}/dbus-1/system.d/org.sailjailmanager.Editor.conf
+%{_datadir}/polkit-1/actions/org.sailjailmanager.policy
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*x*/apps/%{name}.png
 %{_sysconfdir}/sailjail/permissions/%{name}.profile
 
 %changelog
+* Sun Dec 27 2026 SailJail Manager contributors - 0.1.0-3
+- Require Polkit authorization for per-user grant changes.
+
 * Sun Dec 27 2026 SailJail Manager contributors - 0.1.0-2
 - Add launcher icon sizes and sandbox access to permission queries.

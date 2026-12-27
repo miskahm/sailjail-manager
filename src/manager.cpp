@@ -2,17 +2,22 @@
 #include <QtDBus>
 #include <QtConcurrent>
 #include <unistd.h>
-#include <grp.h>
 
-bool authorizedGroup()
+
+bool validEdit(QVariant requested, QVariant current, QStringList expected, QStringList draft)
 {
-    auto group = getgrnam("privileged");
-    if (!group || !getuid()) return false;
-    int count = getgroups(0, nullptr);
-    if (count < 0) return false;
-    QVector<gid_t> groups(count);
-    return getegid() == group->gr_gid ||
-        (getgroups(count, groups.data()) == count && groups.contains(group->gr_gid));
+    if (requested.userType() != QMetaType::QStringList ||
+        current.userType() != QMetaType::QStringList || draft.removeDuplicates()) return false;
+    auto actual = current.toStringList();
+    actual.sort();
+    draft.sort();
+    if (actual != expected || draft == actual) return false;
+    auto unchanged = draft;
+    for (const auto &name : requested.toStringList()) {
+        unchanged.removeAll(name);
+        actual.removeAll(name);
+    }
+    return actual == unchanged;
 }
 
 QVariant systemCall(QString method, QVariantList args)
@@ -20,11 +25,15 @@ QVariant systemCall(QString method, QVariantList args)
     const QString service = "org.sailfishos.sailjaild1";
     auto request = QDBusMessage::createMethodCall(service, "/org/sailfishos/sailjaild1",
                                                 service, method);
+    if (method == "Apply")
+        request = QDBusMessage::createMethodCall("org.sailjailmanager.Editor", "/Editor",
+                                                "org.sailjailmanager.Editor", "Apply");
     request.setArguments(args);
-    auto reply = QDBusConnection::systemBus().call(request, QDBus::Block, 3000);
+    auto reply = QDBusConnection::systemBus().call(request, QDBus::Block, method == "Apply" ? 80000 : 3000);
     if (reply.type() != QDBusMessage::ReplyMessage)
         throw method + ": " + reply.errorMessage();
-    if (method == "SetGrantedPermissions" && reply.arguments().isEmpty()) return true;
+    if (reply.signature() == "i") return reply.arguments().first();
+    if ((method == "SetGrantedPermissions" || method == "Apply") && reply.arguments().isEmpty()) return true;
     if (reply.signature() == "a{sv}") return qdbus_cast<QVariantMap>(reply.arguments().first());
     if (reply.signature() == "as") return reply.arguments().first();
     throw QString("Unexpected response from ") + method;
@@ -49,6 +58,7 @@ static QVariantMap readApp(const Call &call, QString id)
         result["requested"] = permissions(info.value("Permissions"));
         result["granted"] = permissions(call("GetGrantedPermissions", {uint(getuid()), id}));
         result["draft"] = result["granted"];
+        result["launchable"] = call("GetLaunchAllowed", {uint(getuid()), id}).toInt() == 1;
     }
     return result;
 }
@@ -128,7 +138,7 @@ void Manager::run(QString id, bool save)
                         result["granted"] != previous.value("granted")) {
                         result["message"] = "Permissions changed elsewhere. Review the new values.";
                     } else {
-                        backend("SetGrantedPermissions", {uint(getuid()), id, previous.value("draft")});
+                        backend("Apply", {id, previous.value("granted"), previous.value("draft")});
                         result = readApp(backend, id);
                         const bool verified = result.value("granted") == previous.value("draft")
                             && result.value("requested") == previous.value("requested");
@@ -138,7 +148,7 @@ void Manager::run(QString id, bool save)
                             : "The daemon returned different grants. Review the current values.";
                     }
                 }
-                result["editable"] = allow && result.value("mode") == "Normal";
+                result["editable"] = allow && result.value("launchable").toBool();
             }
         } catch (const QString &error) {
             result.clear();

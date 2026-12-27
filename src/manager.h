@@ -5,7 +5,7 @@
 
 using Call = std::function<QVariant(QString, QVariantList)>;
 QVariant systemCall(QString method, QVariantList args);
-bool authorizedGroup();
+bool validEdit(QVariant requested, QVariant current, QStringList expected, QStringList draft);
 
 class Manager : public QObject {
     Q_OBJECT

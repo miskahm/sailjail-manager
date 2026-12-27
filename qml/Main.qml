@@ -23,7 +23,7 @@ Rectangle {
         if (s.mode === "None") return "Sandbox disabled"
         if (s.mode !== "Normal") return "Read only · " + (s.mode || "Unknown sandbox status")
         if (s.message) return s.message
-        if (!s.editable) return "Read only · Editing requires SailJail authorization"
+        if (!s.editable) return "Read only · Launch approval or authorization required"
         if (!rows.length) return "No requested permissions"
         return s.dirty ? "Review the highlighted changes before applying." : "Tap a permission to change its grant."
     }

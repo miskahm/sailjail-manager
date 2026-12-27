@@ -1,0 +1,12 @@
+<policyconfig>
+  <vendor>SailJail Manager</vendor>
+  <action id="org.sailjailmanager.edit">
+    <description>Change your SailJail permissions</description>
+    <message>Approve a change to your app permissions</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

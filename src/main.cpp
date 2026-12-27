@@ -13,7 +13,7 @@ int main(int argc, char **argv)
 {
 #ifdef PHONE
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
-    Manager manager(systemCall, authorizedGroup());
+    Manager manager(systemCall, true);
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     const QString file = "Phone";
 #else

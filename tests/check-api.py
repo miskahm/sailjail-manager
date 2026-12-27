@@ -6,6 +6,7 @@ expected = {
     "GetApplications": ("", "as"),
     "GetAppInfo": ("s", "a{sv}"),
     "GetGrantedPermissions": ("us", "as"),
+    "GetLaunchAllowed": ("us", "i"),
     "SetGrantedPermissions": ("usas", ""),
 }
 

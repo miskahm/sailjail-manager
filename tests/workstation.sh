@@ -16,6 +16,7 @@ case "${!#}" in
 <method name="GetApplications"><arg direction="out" type="as"/></method>
 <method name="GetAppInfo"><arg type="s"/><arg direction="out" type="a{sv}"/></method>
 <method name="GetGrantedPermissions"><arg type="u"/><arg type="s"/><arg direction="out" type="as"/></method>
+<method name="GetLaunchAllowed"><arg type="u"/><arg type="s"/><arg direction="out" type="i"/></method>
 <method name="SetGrantedPermissions"><arg type="${UID_TYPE:-u}"/><arg type="s"/><arg type="as"/></method>
 </interface></node>
 XML

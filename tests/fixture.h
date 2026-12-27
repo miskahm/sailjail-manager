@@ -21,11 +21,16 @@ struct Fixture {
                 return QVariantMap{{"Mode", mode}, {"Name", id},
                                    {"Permissions", QStringList{"Camera", "Location"}}};
             }
+            if (method == "Apply" && args.size() == 3 && id == "CameraApp" && args[1] == grants) {
+                args[0] = uint(getuid());
+                args[1] = id;
+            }
             if (args.value(0).userType() != QMetaType::UInt ||
                 args.value(0).toUInt() != getuid() || args.value(1) != "CameraApp")
                 throw QString("Invalid identity");
+            if (method == "GetLaunchAllowed") return 1;
             if (method == "GetGrantedPermissions" && args.size() == 2) return grants;
-            if (method == "SetGrantedPermissions" && args.size() == 3 &&
+            if (method == "Apply" && args.size() == 3 &&
                 args[2].userType() == QMetaType::QStringList) {
                 ++writes;
                 if (!ignore) grants = args[2].toStringList();
