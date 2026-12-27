@@ -1,0 +1,163 @@
+#include "fixture.h"
+#include <QtTest>
+#ifdef GUI_TEST
+#include <QQuickView>
+#include <QQuickItem>
+#include <QQmlContext>
+#endif
+
+#define READY QTRY_VERIFY(!m.state().value("busy").toBool())
+#define OPEN_APP m.refresh(); READY; m.open("CameraApp"); READY; QVERIFY(m.state().contains("granted"))
+
+class Checks : public QObject {
+    Q_OBJECT
+private slots:
+    void roundTrip()
+    {
+        Fixture f;
+        Manager m(f.backend(), true);
+        OPEN_APP;
+        const auto initial = f.grants;
+        m.toggle("Camera");
+        m.discard();
+        m.apply();
+        QCOMPARE(f.writes, 0);
+        m.toggle("Unlisted");
+        m.toggle("Camera");
+        m.toggle("Location");
+        m.apply();
+        m.apply();
+        READY;
+        QCOMPARE(f.writes, 1);
+        QCOMPARE(f.grants, QStringList({"Location", "Unlisted"}));
+        m.undo();
+        QCOMPARE(f.writes, 1);
+        m.apply();
+        READY;
+        QCOMPARE(f.grants, initial);
+    }
+    void restricted()
+    {
+        Fixture f;
+        Manager m(f.backend(), false);
+        OPEN_APP;
+        m.toggle("Location");
+        m.apply();
+        QVERIFY(!m.state().value("dirty").toBool());
+        QCOMPARE(f.writes, 0);
+    }
+    void unsupported()
+    {
+        Fixture f;
+        Manager m(f.backend(), true);
+        OPEN_APP;
+        for (auto id : {"Legacy", "Unsandboxed"}) {
+            m.open(id);
+            READY;
+            QVERIFY(!m.state().contains("granted"));
+            QVERIFY(!m.state().value("editable").toBool());
+            QVERIFY(!m.state().contains("error"));
+        }
+    }
+    void failures()
+    {
+        Fixture f;
+        Manager m(f.backend(), true);
+        f.fail = "GetApplications";
+        m.refresh();
+        READY;
+        QVERIFY(m.state().contains("error"));
+        f.fail.clear();
+        OPEN_APP;
+        f.fail = "SetGrantedPermissions";
+        m.toggle("Location");
+        m.apply();
+        READY;
+        QCOMPARE(m.state().value("error").toString(), QString("Access denied"));
+        QVERIFY(!m.state().contains("granted"));
+        QCOMPARE(f.writes, 0);
+    }
+    void conflict()
+    {
+        Fixture f;
+        Manager m(f.backend(), true);
+        OPEN_APP;
+        m.toggle("Location");
+        f.grants.clear();
+        m.apply();
+        READY;
+        QCOMPARE(f.writes, 0);
+        QVERIFY(m.state().value("granted").toStringList().isEmpty());
+        QVERIFY(m.state().contains("message"));
+    }
+    void verification()
+    {
+        Fixture f;
+        Manager m(f.backend(), true);
+        OPEN_APP;
+        f.ignore = true;
+        m.toggle("Location");
+        m.apply();
+        READY;
+        QVERIFY(m.state().value("message").toString().contains("different"));
+        f.ignore = false;
+        f.loseReply = true;
+        m.toggle("Location");
+        m.apply();
+        READY;
+        QVERIFY(m.state().contains("error"));
+        QVERIFY(!m.state().contains("editable"));
+    }
+#ifdef GUI_TEST
+    static QQuickItem *findItem(QQuickItem *item, const QString &name)
+    {
+        if (item->objectName() == name && item->isVisible()) return item;
+        for (auto child : item->childItems())
+            if (auto match = findItem(child, name)) return match;
+        return nullptr;
+    }
+    void gui()
+    {
+        Fixture f;
+        Manager m(f.backend(), true);
+        QQuickView view;
+        view.resize(390, 780);
+        view.setResizeMode(QQuickView::SizeRootObjectToView);
+        view.rootContext()->setContextProperty("manager", &m);
+        view.setSource(QUrl("qrc:/qml/Main.qml"));
+        QCOMPARE(view.status(), QQuickView::Ready);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        auto click = [&](QString name) {
+            READY;
+            QTRY_VERIFY(findItem(view.rootObject(), name));
+            auto item = findItem(view.rootObject(), name);
+            auto center = item->mapToScene(item->boundingRect().center());
+            QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, center.toPoint());
+            READY;
+        };
+        READY;
+        auto search = findItem(view.rootObject(), "search");
+        QVERIFY(search);
+        search->setProperty("text", "CAM");
+        QTRY_VERIFY(!findItem(view.rootObject(), "row-Legacy"));
+        click("row-CameraApp");
+        click("row-Camera");
+        QVERIFY(m.state().value("dirty").toBool());
+        click("apply");
+        QCOMPARE(f.grants, QStringList{"Unlisted"});
+        click("undo");
+        QVERIFY(m.state().value("dirty").toBool());
+        click("back"); // Discard the pending undo
+        QVERIFY(!m.state().value("dirty").toBool());
+        click("back");
+        click("row-CameraApp");
+        click("row-Camera");
+        click("apply");
+        QCOMPARE(f.grants, QStringList({"Camera", "Unlisted"}));
+        QCOMPARE(f.writes, 2);
+    }
+#endif
+};
+QTEST_MAIN(Checks)
+#include "checks.moc"

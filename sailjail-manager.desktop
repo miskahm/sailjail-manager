@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Name=SailJail Manager
+Exec=sailjail-manager
+Icon=sailjail-manager
+Categories=Settings;
+
+[X-Sailjail]
+OrganizationName=org.sailjailmanager
+ApplicationName=Manager
+Permissions=

@@ -20,7 +20,7 @@ ssh -o BatchMode=yes jolla2 'rpm -q sailjail'
 ```
 If system SSH configuration fails ownership checks, pass -F ~/.ssh/config explicitly. Preserve host key verification. Use a disposable test app for permission changes and verify its original state after reset.
 
-Add build, RPM packaging and test commands here when the build system exists.
+Run `./tests/run.sh` for Qt 5 backend and Qt 6 GUI coverage. Launch `./build6/sailjail-manager` for the fixture demo. In the Sailfish SDK run `mb2 -t SailfishOS-5.2.0.15-aarch64 build`. After installation use `./tests/device.sh` for the read-only SSH probe.
 
 ## References
 

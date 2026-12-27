@@ -1,7 +1,30 @@
 # SailJail Manager
 
-A planned native Sailfish OS GUI for reviewing and changing app permissions.
+A Sailfish OS permission editor with a Qt Quick desktop demo. Search application IDs, select an app, and review the sandbox mode and requested permissions. Tap a row to stage a grant or revocation. Apply writes the reviewed list. Undo stages the previous grants for review until you refresh or leave the detail screen.
 
-The first screen should list installed apps and their sandbox status. Selecting an app should show which permissions it requests, which are granted, and which the user can change. Preview changes before applying them and offer a way to restore defaults.
+## Run locally
 
-This repository currently contains project guidance only. See [AGENTS.md](AGENTS.md) for development and device checks.
+Install CMake, a C++17 compiler, Qt 5 and Qt 6 Core, Concurrent, DBus and Test development packages, plus Qt 6 Quick and its QML modules. From this repository run
+
+```sh
+./tests/run.sh
+./build6/sailjail-manager
+```
+
+The desktop executable always uses in-memory examples. Changes disappear when it closes. The script runs backend tests on Qt 5 and repeats them on Qt 6 with an offscreen GUI test. The GUI test clicks through filtering, revoking, applying, staging an undo, discarding it, reopening and restoring the original grants. The harness replaces D-Bus calls at the method boundary. It does not exercise wire serialization, Silica or phone authorization.
+
+## Sailfish OS
+
+In an initialized Sailfish SDK with an installed aarch64 target, run from this directory, substituting the installed target name if necessary
+
+```sh
+mb2 -t SailfishOS-5.2.0.15-aarch64 build
+```
+
+The default build uses Qt 5, sailfishapp, a Silica page and the system bus. The RPM spec uses a proprietary placeholder pending a license decision. Packaging and phone behavior still need device validation.
+
+After installation, run `./tests/device.sh` from the workstation. It uses the configured jolla2 SSH alias, inspects the interface, and reads this manager's info and grants for defaultuser. That probe runs as the SSH user. Check the GUI separately under the ordinary phone account.
+
+The backend follows the [SailJail service interface](https://github.com/sailfishos/sailjail/blob/master/daemon/service.h) and [daemon access checks](https://github.com/sailfishos/sailjail/blob/master/daemon/service.c). It uses the calling user's UID. Editing is limited to Normal mode and a process already in the privileged group. The RPM does not grant that group or install a privileged helper. Expect read-only operation on an ordinary account. No desktop overrides or launch settings are changed.
+
+For an authorized device test, use a disposable app. Record its grants, change one, apply, reopen and check the result, then restore and verify the original grants. Restart the affected app to test sandbox effects. The editor checks for changed grants and declarations before writing and reads back afterward. These calls are separate, so simultaneous edits can still race. On an error refresh before retrying.
