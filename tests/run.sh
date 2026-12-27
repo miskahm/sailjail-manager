@@ -9,3 +9,4 @@ for version in 5 6; do
     cmake --build "$dir" -j 3
     ctest --test-dir "$dir" --output-on-failure
 done
+./tests/workstation.sh

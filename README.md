@@ -15,6 +15,8 @@ The desktop executable always uses in-memory examples. Changes disappear when it
 
 ## Sailfish OS
 
+On the workstation, `./tests/build-phone.sh` probes the phone and uses Podman to build a disposable copy of the latest Git commit. It reports the new aarch64 RPM under `RPMS/` and continues building if the phone is unavailable. The host suite checks this workflow with mock commands.
+
 In an initialized Sailfish SDK with an installed aarch64 target, run from this directory, substituting the installed target name if necessary
 
 ```sh
@@ -23,7 +25,7 @@ mb2 -t SailfishOS-5.2.0.15-aarch64 build
 
 The default build uses Qt 5, sailfishapp, a Silica page and the system bus. The RPM spec uses a proprietary placeholder pending a license decision. Packaging and phone behavior still need device validation.
 
-After installation, run `./tests/device.sh` from the workstation. It uses the configured jolla2 SSH alias, inspects the interface, and reads this manager's info and grants for defaultuser. That probe runs as the SSH user. Check the GUI separately under the ordinary phone account.
+Before or after installation, run `./tests/device.sh` from the workstation. It uses the configured jolla2 SSH alias, validates the four D-Bus signatures with Python 3, and after installation reads this manager's info and grants for defaultuser. That probe runs as the SSH user. Check the GUI separately under the ordinary phone account.
 
 The backend follows the [SailJail service interface](https://github.com/sailfishos/sailjail/blob/master/daemon/service.h) and [daemon access checks](https://github.com/sailfishos/sailjail/blob/master/daemon/service.c). It uses the calling user's UID. Editing is limited to Normal mode and a process already in the privileged group. The RPM does not grant that group or install a privileged helper. Expect read-only operation on an ordinary account. No desktop overrides or launch settings are changed.
 
