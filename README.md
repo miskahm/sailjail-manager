@@ -1,6 +1,20 @@
 # SailJail Manager
 
-A Sailfish OS permission editor with a Qt Quick desktop demo. Search application IDs, select an app, and review the sandbox mode and requested permissions. Tap a row to stage a grant or revocation. Apply writes the reviewed list. Undo stages the previous grants for review until you refresh or leave the detail screen.
+Review and change SailJail permissions on Sailfish OS. Find apps that request a permission, see which ones have it, and review sensitive grants across the device.
+
+| Browse permissions | Review high-risk grants | Stage a change |
+| :-: | :-: | :-: |
+| <img src="screenshots/permissions.png" width="245" alt="Permissions sorted by number of requesting apps"> | <img src="screenshots/risk.png" width="245" alt="Sensitive grants grouped by permission"> | <img src="screenshots/review.png" width="245" alt="Advanced Camera with Location staged for revocation"> |
+
+## Change a permission
+
+1. Open an app in **Apps** or select it from a permission’s list.
+2. Tap a permission to stage a change. Check the highlighted rows and choose **Apply changes**.
+3. Choose **Authorize** in the phone’s Polkit prompt. Fully quit and reopen the affected app to start a new sandbox.
+
+**Undo** stages the previous grants for review until you refresh or leave the detail screen. Applying the reversal requires authorization again.
+
+Tested on Sailfish OS 5.2.0.23 with SailJail 1.2.0. In the on-device UI test, manual authorization succeeded and the daemon confirmed that Advanced Camera’s Location grant was removed. The other four grants stayed intact. The original grants were restored over SSH. This test verified saved permissions, not runtime location access.
 
 ## Browse permissions
 
