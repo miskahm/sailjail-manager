@@ -1,1 +1,12 @@
-<RCC><qresource prefix="/"><file>qml/Catalog.js</file><file>qml/Picker.qml</file><file>qml/Main.qml</file><file>qml/Action.qml</file><file>qml/CoverSummary.qml</file><file>qml/Phone.qml</file></qresource></RCC>
+<RCC>
+    <qresource prefix="/">
+        <file>qml/Catalog.js</file>
+        <file>qml/CoverSummary.qml</file>
+        <file>qml/Phone.qml</file>
+        <file>qml/BrowsePage.qml</file>
+        <file>qml/EditPage.qml</file>
+        <file>qml/Picker.qml</file>
+        <file>qml/Main.qml</file>
+        <file>qml/Action.qml</file>
+    </qresource>
+</RCC>

@@ -1,4 +1,5 @@
 #include "manager.h"
+#include "gallery.h"
 #include "../tests/fixture.h"
 #include <sailfishapp.h>
 #include <QGuiApplication>
@@ -47,7 +48,7 @@ struct Walk {
         for (int i = 0; i < 100; ++i) {
             wait(100);
             if (!manager.state().value("busy").toBool() && (root = find(view.rootObject(), "main"))) {
-                wait(250);
+                wait(400);
                 check(!manager.state().contains("error"), "Backend error");
                 return;
             }
@@ -64,6 +65,12 @@ struct Walk {
 
     void tap(QString name)
     {
+        if (name == "back") {
+            check(QMetaObject::invokeMethod(root, "goBack"), "Native page back");
+            wait(400);
+            ready();
+            return;
+        }
         auto item = get(name);
         QPointF p = item->mapToScene(item->boundingRect().center());
         if (!view.contentItem()->boundingRect().contains(p)) throw "Offscreen " + name;
@@ -98,8 +105,14 @@ struct Walk {
     {
         labels = icons = 0;
         inspect(root);
-        check(labels >= 4, "Missing labels");
+        const bool headerOnly = name == "unsandboxed" || name == "detail";
+        check(labels >= (headerOnly ? 3 : 4), "Missing labels");
         auto image = view.grabWindow();
+        // Capture the active page only for publication, excluding the compositor strip.
+        if (name.startsWith("gallery-") && !image.isNull()) {
+            auto bounds = root->mapRectToScene(root->boundingRect()).toAlignedRect();
+            image = image.copy(bounds.intersected(image.rect()));
+        }
         bool varied = false;
         for (int y = 0; y < image.height() && !varied; y += 12)
             for (int x = 0; x < image.width(); x += 12)
@@ -127,6 +140,24 @@ struct Walk {
             check(item->boundingRect().contains(line->mapRectToItem(item, line->boundingRect())),
                   "Cover overflow");
         qInfo() << "QA COVER labels" << labels;
+    }
+
+    void gallery()
+    {
+        ready();
+        capture("gallery-apps");
+        check(icons >= 6, "Gallery icons");
+        tap("tab-1");
+        capture("gallery-permissions");
+        tap("tab-2");
+        capture("gallery-risk");
+        tap("tab-0");
+        tap("row-harbour-advanced-camera");
+        tap("row-Location");
+        check(manager.state().value("dirty").toBool(), "Gallery draft");
+        capture("gallery-review");
+        tap("discard");
+        check(!manager.state().value("dirty").toBool(), "Discard draft");
     }
 
     void run(bool demo)
@@ -164,6 +195,7 @@ struct Walk {
         capture("apps");
         check(icons > 0, "No launcher icons");
         tap("tab-1");
+        check(get("sort")->property("currentIndex").toInt() == 1, "Default sort");
         capture("permissions");
         tap("sort");
         capture("sort");
@@ -175,6 +207,7 @@ struct Walk {
         capture("granted");
         tap("tab-2");
         check(root->property("tab").toInt() == 2, "Risk view");
+        check(get("sort")->property("currentIndex").toInt() == 1, "Reset sort");
         capture("risk");
         tap("tab-1");
         get("search")->setProperty("text", "camera");
@@ -204,14 +237,20 @@ int main(int argc, char **argv)
         if (!method.startsWith("Get")) throw QString("Writes forbidden in QA");
         return systemCall(method, args);
     };
-    Manager manager(demo ? fixture.backend() : readOnly, demo);
+    bool preview = app->arguments().contains("--gallery");
+    Gallery samples;
+    Call backend = demo ? fixture.backend() : readOnly;
+    if (preview) backend = [&samples](QString m, QVariantList a) { return samples.call(m,a); };
+    Manager manager(backend, demo || preview);
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->rootContext()->setContextProperty("manager", &manager);
     view->setSource(QUrl::fromLocalFile(QDir::current().absoluteFilePath("qml/Phone.qml")));
     if (view->status() == QQuickView::Error) return 2;
+    // Wayland normally composites the ambience in another window.
+    if (preview) view->setColor(QColor("#122938"));
     view->showFullScreen();
     Walk walk{*view, manager};
-    try { walk.run(demo); }
+    try { if (preview) walk.gallery(); else walk.run(demo); }
     catch (const QString &e) { walk.check(false, e); }
     QThreadPool::globalInstance()->waitForDone();
     qInfo() << "QA SUMMARY shots" << walk.shots << "failures" << walk.failures;

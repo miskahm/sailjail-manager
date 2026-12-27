@@ -11,7 +11,7 @@ out=$(mktemp -d build-qa/run.XXXXXX)
 echo "QA output $out"
 tar cf - qml -C build-qa sjm-qa | "${phone[@]}" "runuser -u defaultuser -- tar xf - -C $dir"
 status=0
-for mode in live fixture; do
+for mode in gallery live fixture; do
     timeout 50 "${phone[@]}" "runuser -u defaultuser -- sh -s -- $dir --$mode" >"$out/$mode.log" 2>&1 <<'REMOTE' || status=1
 set -eu
 cd "$1"
@@ -28,7 +28,7 @@ REMOTE
     if grep -Eq 'ReferenceError:|TypeError:|Binding loop|Cannot assign' "$out/$mode.log"; then status=1; fi
 done
 "${phone[@]}" "runuser -u defaultuser -- sh -c 'cd $dir && tar cf - *.png'" | tar xf - -C "$out"
-for name in apps permissions sort granted risk search matches detail empty compatibility unsandboxed draft saved; do
+for name in gallery-apps gallery-review gallery-permissions gallery-risk apps permissions sort granted risk search matches detail empty compatibility unsandboxed draft saved; do
     if [[ ! -s "$out/$name.png" ]]; then echo "Missing $name.png" >&2; status=1; fi
 done
 exit "$status"

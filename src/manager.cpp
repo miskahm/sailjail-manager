@@ -61,17 +61,17 @@ static QVariantMap readApp(const Call &call, QString id, bool summary = false)
         static const QDir base("/usr/share/icons/hicolor");
         static const auto sizes = base.entryList({"*x*"}, QDir::Dirs);
         QString fallback;
+        int best = 0;
         for (const auto &size : sizes) {
             const auto path = base.filePath(size + "/apps/" + icon + ".png");
-            if (QFileInfo::exists(path)) {
-                if (size == "172x172" || size == "128x128" || size == "108x108" || size == "86x86") {
-                    fallback.clear();
-                    break;
-                }
+            const int pixels = size.section('x', 0, 0).toInt();
+            if (pixels > best && QFileInfo::exists(path)) {
+                best = pixels;
                 fallback = path;
             }
         }
-        if (!fallback.isEmpty()) result["icon"] = QUrl::fromLocalFile(fallback).toString();
+        if (!fallback.isEmpty() && !QFileInfo::exists(base.filePath("172x172/apps/" + icon + ".png")))
+            result["icon"] = QUrl::fromLocalFile(fallback).toString();
     }
     if (mode == "Normal" || (mode == "Compatibility" && !summary)) {
         result["requested"] = permissions(info.value("Permissions"));
