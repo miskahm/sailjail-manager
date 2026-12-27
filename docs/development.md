@@ -46,3 +46,13 @@ Run `./qa/launcher.sh` separately with the installed manager closed. It verifies
 ## Research
 
 Read the [SailJail rollout history](history.md), [daemon and profile analysis](upstream.md) and [Jolla2 findings](jolla2.md) for the reasoning behind the filters and risk labels.
+
+## Activity monitoring
+
+Run `./qa/activity.sh` after installing the RPM. It runs the packaged helper as the phone user with disposable storage, a private session bus and a private PulseAudio server. It verifies the default off state, silent playback, a simulated microphone, stream endings, a synthetic request to a nonexistent object, clearing and shutdown. The Silica walkthrough in `./qa/run.sh` uses sample events to test the page and both cover modes.
+
+The GUI writes settings under `~/.local/share/org.sailjailmanager/Manager/activity/` and pings a user service. The helper also checks those settings at session startup and exits when monitoring is disabled. It runs outside the GUI sandbox as the current user, independently of the privileged grant editor. It listens for PulseAudio stream changes and GeoClue PositionStart and GetPosition method metadata. Requests from one client less than a minute apart are grouped. Timestamps on completed streams reflect when the monitor stopped seeing them. Direct hardware access and other positioning APIs can bypass these signals.
+
+Where available, the helper uses SailJail launch metadata to identify the desktop entry. Otherwise it reports an executable or an unknown client. Stream properties are client supplied. Treat these observations as hints, never as proof of which grant enabled access.
+
+The local log holds up to 2,000 events. The helper prunes it during monitoring. Turning monitoring off keeps existing history, with expired entries removed when the app next runs. Clear history explicitly to remove it immediately. Active streams can appear again after clearing.
